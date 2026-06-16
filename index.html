@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AuthFlow — Workflow Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --navy:        #1B2A4A;
+    --blue:        #2563EB;
+    --blue-light:  #EFF4FF;
+    --blue-mid:    #BFCFEF;
+    --gray-50:     #F8F9FB;
+    --gray-100:    #EEF0F4;
+    --gray-200:    #E2E6ED;
+    --gray-300:    #C9CDD8;
+    --gray-500:    #6B7280;
+    --gray-700:    #374151;
+    --white:       #FFFFFF;
+    --green:       #059669;
+    --green-light: #ECFDF5;
+    --green-mid:   #A7F3D0;
+    --amber:       #D97706;
+    --amber-light: #FFFBEB;
+    --red:         #DC2626;
+    --red-light:   #FEF2F2;
+    --purple:      #7C3AED;
+    --purple-light:#F5F3FF;
+    --purple-mid:  #DDD6FE;
+    --teal:        #0D9488;
+    --teal-light:  #F0FDFA;
+    --radius:      6px;
+    --shadow-sm:   0 1px 3px rgba(0,0,0,.08);
+    --shadow-md:   0 4px 14px rgba(0,0,0,.10);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--gray-50); color: var(--gray-700); min-height: 100vh; }
+
+  /* ── Shell ── */
+  .shell { display: flex; min-height: 100vh; }
+
+  /* ── Sidebar nav ── */
+  .sidenav {
+    width: 220px;
+    background: var(--navy);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    position: fixed;
+    top: 0; bottom: 0; left: 0;
+    z-index: 50;
+  }
+  .sidenav-logo { padding: 18px 20px 14px; font-weight: 700; font-size: 16px; color: #fff; letter-spacing: .5px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .sidenav-logo span { color: #7BA7F7; }
+  .sidenav-section { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: rgba(255,255,255,.35); padding: 18px 20px 6px; }
+  .sidenav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; font-size: 13px; font-weight: 500; color: rgba(255,255,255,.65); cursor: pointer; transition: all .15s; text-decoration: none; border-left: 3px solid transparent; }
+  .sidenav-item:hover { background: rgba(255,255,255,.07); color: #fff; }
+  .sidenav-item.active { background: rgba(37,99,235,.3); color: #fff; border-left-color: var(--blue); }
+  .sidenav-item .nav-icon { font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+  .sidenav-item .nav-badge { margin-left: auto; background: var(--red); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 99px; }
+  .sidenav-item .nav-badge.amber { background: var(--amber); }
+  .sidenav-bottom { margin-top: auto; padding: 16px 20px; border-top: 1px solid rgba(255,255,255,.1); display: flex; align-items: center; gap: 10px; }
+  .sidenav-avatar { width: 30px; height: 30px; border-radius: 50%; background: #3B5A9A; font-size: 12px; font-weight: 600; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .sidenav-user { font-size: 12px; color: rgba(255,255,255,.75); }
+  .sidenav-user strong { display: block; color: #fff; font-size: 12.5px; }
+
+  /* ── Main content area ── */
+  .main-area { margin-left: 220px; flex: 1; display: flex; flex-direction: column; }
+
+  /* ── Top bar ── */
+  .topbar { background: var(--white); border-bottom: 1px solid var(--gray-100); height: 56px; display: flex; align-items: center; padding: 0 28px; gap: 16px; position: sticky; top: 0; z-index: 40; }
+  .topbar-title { font-size: 16px; font-weight: 700; color: var(--navy); }
+  .topbar-sub { font-size: 13px; color: var(--gray-500); }
+
+  /* Role switcher */
+  .role-switcher { display: flex; align-items: center; gap: 4px; background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 3px; margin-left: auto; }
+  .role-btn { font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 4px; border: none; background: none; cursor: pointer; color: var(--gray-500); font-family: 'Inter', sans-serif; transition: all .15s; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
+  .role-btn:hover { color: var(--gray-700); }
+  .role-btn.active { background: var(--white); color: var(--navy); font-weight: 600; box-shadow: var(--shadow-sm); }
+  .role-btn .role-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Search + actions */
+  .topbar-search { display: flex; align-items: center; gap: 8px; background: var(--gray-50); border: 1.5px solid var(--gray-200); border-radius: var(--radius); padding: 6px 12px; font-size: 13px; color: var(--gray-500); cursor: text; min-width: 200px; }
+  .topbar-actions { display: flex; gap: 8px; }
+  .icon-btn { width: 34px; height: 34px; border-radius: var(--radius); border: 1.5px solid var(--gray-200); background: var(--white); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; transition: all .15s; position: relative; }
+  .icon-btn:hover { background: var(--gray-50); }
+  .icon-btn .notif-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); border: 1.5px solid var(--white); }
+
+  /* ── Page body ── */
+  .page-body { padding: 24px 28px 60px; }
+
+  /* Role views */
+  .role-view { display: none; }
+  .role-view.active { display: block; }
+
+  /* ── KPI strip ── */
+  .kpi-strip { display: grid; gap: 14px; margin-bottom: 24px; }
+  .kpi-strip.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .kpi-strip.cols-5 { grid-template-columns: repeat(5, 1fr); }
+
+  .kpi-card { background: var(--white); border: 1.5px solid var(--gray-100); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow-sm); }
+  .kpi-card.accent-green  { border-top: 3px solid var(--green); }
+  .kpi-card.accent-amber  { border-top: 3px solid var(--amber); }
+  .kpi-card.accent-red    { border-top: 3px solid var(--red); }
+  .kpi-card.accent-blue   { border-top: 3px solid var(--blue); }
+  .kpi-card.accent-purple { border-top: 3px solid var(--purple); }
+  .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: var(--gray-500); margin-bottom: 6px; }
+  .kpi-value { font-size: 28px; font-weight: 700; color: var(--navy); line-height: 1; margin-bottom: 4px; }
+  .kpi-sub { font-size: 12px; color: var(--gray-500); }
+  .kpi-sub .up   { color: var(--green); font-weight: 600; }
+  .kpi-sub .down { color: var(--red); font-weight: 600; }
+
+  /* ── Two-column layout ── */
+  .two-col { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; align-items: start; }
+
+  /* ── Section header ── */
+  .sec-header { font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .sec-header-count { font-size: 11.5px; font-weight: 600; background: var(--gray-100); color: var(--gray-500); padding: 2px 7px; border-radius: 99px; }
+  .sec-header-action { margin-left: auto; font-size: 12px; color: var(--blue); cursor: pointer; font-weight: 600; }
+  .sec-header-action:hover { text-decoration: underline; }
+
+  /* ── Queue table (shared base) ── */
+  .queue-card { background: var(--white); border: 1.5px solid var(--gray-100); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; }
+  .queue-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .queue-table th { background: var(--gray-50); padding: 9px 14px; text-align: left; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--gray-500); border-bottom: 1px solid var(--gray-100); white-space: nowrap; }
+  .queue-table td { padding: 11px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: middle; }
+  .queue-table tr:last-child td { border-bottom: none; }
+  .queue-table tr:hover td { background: var(--gray-50); cursor: pointer; }
+
+  /* Status pills */
+  .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+  .pill.approved    { background: var(--green-light);   color: var(--green); }
+  .pill.pending     { background: var(--blue-light);    color: var(--blue); }
+  .pill.denied      { background: var(--red-light);     color: var(--red); }
+  .pill.info-needed { background: var(--amber-light);   color: var(--amber); }
+  .pill.in-review   { background: var(--purple-light);  color: var(--purple); }
+  .pill.ready       { background: var(--green-light);   color: var(--green); }
+  .pill.blocked     { background: var(--red-light);     color: var(--red); }
+  .pill.expiring    { background: var(--amber-light);   color: var(--amber); }
+
+  /* Priority dot */
+  .priority { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .priority.high   { background: var(--red); }
+  .priority.medium { background: var(--amber); }
+  .priority.low    { background: var(--green); }
+
+  /* SLA timer */
+  .sla { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .sla.urgent { color: var(--red); font-weight: 700; }
+  .sla.warn   { color: var(--amber); font-weight: 600; }
+  .sla.ok     { color: var(--gray-500); }
+
+  /* Patient / drug cell */
+  .cell-primary { font-weight: 600; color: var(--navy); }
+  .cell-sub { font-size: 11.5px; color: var(--gray-500); margin-top: 2px; }
+
+  /* ── Small card (sidebar panels) ── */
+  .small-card { background: var(--white); border: 1.5px solid var(--gray-100); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 16px; margin-bottom: 16px; }
+  .small-card-title { font-size: 12.5px; font-weight: 700; color: var(--navy); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+
+  /* Activity feed */
+  .feed-item { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--gray-100); }
+  .feed-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .feed-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); flex-shrink: 0; margin-top: 4px; }
+  .feed-dot.green  { background: var(--green); }
+  .feed-dot.amber  { background: var(--amber); }
+  .feed-dot.red    { background: var(--red); }
+  .feed-dot.purple { background: var(--purple); }
+  .feed-text { font-size: 12px; color: var(--gray-700); line-height: 1.45; flex: 1; }
+  .feed-text strong { color: var(--navy); }
+  .feed-time { font-size: 11px; color: var(--gray-500); font-family: 'JetBrains Mono', monospace; flex-shrink: 0; }
+
+  /* Approval rate bars */
+  .rate-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 12px; }
+  .rate-row:last-child { margin-bottom: 0; }
+  .rate-label { min-width: 90px; color: var(--gray-700); }
+  .rate-track { flex: 1; height: 7px; background: var(--gray-100); border-radius: 99px; overflow: hidden; }
+  .rate-fill { height: 100%; border-radius: 99px; background: var(--blue); }
+  .rate-val { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--gray-500); min-width: 32px; text-align: right; }
+
+  /* ── PBM-specific: dispense readiness ── */
+  .dispense-status { display: flex; align-items: center; gap: 6px; }
+  .dispense-icon { font-size: 16px; }
+  .auth-validity { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
+  .auth-validity.expiring { color: var(--amber); font-weight: 600; }
+  .auth-validity.ok       { color: var(--green); }
+  .qty-cell { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+
+  /* ── Plan reviewer: decision card ── */
+  .decision-card { background: var(--white); border: 1.5px solid var(--gray-100); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow-sm); transition: box-shadow .15s; cursor: pointer; }
+  .decision-card:hover { box-shadow: var(--shadow-md); }
+  .decision-card-top { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .decision-card-icon { font-size: 20px; flex-shrink: 0; }
+  .decision-card-meta { flex: 1; }
+  .decision-card-name { font-size: 13.5px; font-weight: 600; color: var(--navy); }
+  .decision-card-sub  { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+  .decision-card-due  { font-size: 11.5px; font-weight: 700; }
+  .decision-card-due.urgent { color: var(--red); }
+  .decision-card-due.soon   { color: var(--amber); }
+  .decision-card-criteria { display: flex; gap: 6px; flex-wrap: wrap; }
+  .crit-chip { font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 600; }
+  .crit-chip.met   { background: var(--green-light); color: var(--green); }
+  .crit-chip.unmet { background: var(--red-light);   color: var(--red); }
+  .crit-chip.warn  { background: var(--amber-light); color: var(--amber); }
+  .decision-actions { display: flex; gap: 8px; margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--gray-100); }
+  .dec-btn { flex: 1; padding: 7px; border-radius: var(--radius); font-size: 12px; font-weight: 600; border: none; cursor: pointer; font-family: 'Inter', sans-serif; transition: all .15s; }
+  .dec-btn.approve { background: var(--green-light); color: var(--green); border: 1.5px solid var(--green-mid); }
+  .dec-btn.approve:hover { background: var(--green); color: #fff; }
+  .dec-btn.deny    { background: var(--red-light);   color: var(--red);   border: 1.5px solid #FECACA; }
+  .dec-btn.deny:hover { background: var(--red); color: #fff; }
+  .dec-btn.more    { background: var(--amber-light); color: var(--amber); border: 1.5px solid #FDE68A; }
+  .dec-btn.more:hover { background: var(--amber); color: #fff; }
+  .dec-btn.p2p     { background: var(--purple-light); color: var(--purple); border: 1.5px solid var(--purple-mid); }
+  .dec-btn.p2p:hover { background: var(--purple); color: #fff; }
+
+  /* ── Prescriber: timeline ── */
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .tl-item { display: flex; gap: 12px; }
+  .tl-line-wrap { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 24px; }
+  .tl-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; border: 2px solid var(--white); box-shadow: 0 0 0 2px currentColor; margin-top: 3px; }
+  .tl-dot.green  { color: var(--green);  background: var(--green); }
+  .tl-dot.blue   { color: var(--blue);   background: var(--blue); }
+  .tl-dot.amber  { color: var(--amber);  background: var(--amber); }
+  .tl-dot.red    { color: var(--red);    background: var(--red); }
+  .tl-dot.gray   { color: var(--gray-300); background: var(--gray-300); }
+  .tl-connector  { width: 2px; flex: 1; background: var(--gray-100); min-height: 20px; margin: 3px 0; }
+  .tl-body { padding-bottom: 18px; flex: 1; }
+  .tl-title { font-size: 13px; font-weight: 600; color: var(--navy); }
+  .tl-sub   { font-size: 12px; color: var(--gray-500); margin-top: 2px; line-height: 1.4; }
+  .tl-date  { font-size: 11px; color: var(--gray-400); font-family: 'JetBrains Mono', monospace; margin-top: 3px; }
+
+  /* ── Urgency flag ── */
+  .urgent-banner { background: var(--red-light); border: 1.5px solid #FECACA; border-radius: var(--radius); padding: 11px 14px; display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 13px; color: var(--red); font-weight: 600; }
+
+  /* ── Empty state ── */
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--gray-500); }
+  .empty-state-icon { font-size: 32px; margin-bottom: 10px; }
+  .empty-state h3 { font-size: 14px; font-weight: 600; color: var(--gray-700); margin-bottom: 4px; }
+  .empty-state p { font-size: 13px; }
+
+  @media (max-width: 900px) {
+    .sidenav { display: none; }
+    .main-area { margin-left: 0; }
+    .two-col, .three-col { grid-template-columns: 1fr; }
+    .kpi-strip.cols-4, .kpi-strip.cols-5 { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ── Side nav ── -->
+  <nav class="sidenav">
+    <div class="sidenav-logo">Auth<span>Flow</span></div>
+
+    <div class="sidenav-section">Workflow</div>
+    <a class="sidenav-item active"><span class="nav-icon">📊</span> Dashboard</a>
+    <a class="sidenav-item"><span class="nav-icon">📋</span> All Requests <span class="nav-badge">14</span></a>
+    <a class="sidenav-item"><span class="nav-icon">⏱</span> Pending Review <span class="nav-badge amber">6</span></a>
+    <a class="sidenav-item"><span class="nav-icon">📁</span> Archive</a>
+
+    <div class="sidenav-section">Tools</div>
+    <a class="sidenav-item"><span class="nav-icon">➕</span> New PA Request</a>
+    <a class="sidenav-item"><span class="nav-icon">📤</span> Bulk Upload</a>
+    <a class="sidenav-item"><span class="nav-icon">💡</span> Alternatives Finder</a>
+    <a class="sidenav-item"><span class="nav-icon">📈</span> Analytics</a>
+
+    <div class="sidenav-section">Admin</div>
+    <a class="sidenav-item"><span class="nav-icon">⚙️</span> Settings</a>
+    <a class="sidenav-item"><span class="nav-icon">👥</span> Team</a>
+
+    <div class="sidenav-bottom">
+      <div class="sidenav-avatar">JD</div>
+      <div class="sidenav-user"><strong>Jamie D.</strong>Auth Specialist</div>
+    </div>
+  </nav>
+
+  <!-- ── Main area ── -->
+  <div class="main-area">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Workflow Dashboard</div>
+        <div class="topbar-sub">Tuesday, June 16, 2026</div>
+      </div>
+
+      <!-- Role switcher -->
+      <div class="role-switcher">
+        <button class="role-btn" onclick="setRole('pbm', this)">
+          <span class="role-dot" style="background:#0D9488;"></span> PBM / Pharmacy
+        </button>
+        <button class="role-btn" onclick="setRole('specialist', this)">
+          <span class="role-dot" style="background:#7C3AED;"></span> Auth Specialist
+        </button>
+        <button class="role-btn" onclick="setRole('prescriber', this)">
+          <span class="role-dot" style="background:#2563EB;"></span> Prescriber
+        </button>
+        <button class="role-btn" onclick="setRole('plan', this)">
+          <span class="role-dot" style="background:#D97706;"></span> Health Plan
+        </button>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-left:16px;">
+        <div class="topbar-search">🔍 Search patients, drugs, refs…</div>
+        <div class="icon-btn">🔔<span class="notif-dot"></span></div>
+        <div class="icon-btn">⋯</div>
+      </div>
+    </div>
+
+    <!-- ── PAGE BODY ── -->
+    <div class="page-body">
+
+      <!-- ════════════════════════════════════
+           PBM / PHARMACY VIEW
+      ════════════════════════════════════ -->
+      <div class="role-view active" id="view-pbm">
+
+        <div class="kpi-strip cols-5">
+          <div class="kpi-card accent-green">
+            <div class="kpi-label">Ready to Dispense</div>
+            <div class="kpi-value">47</div>
+            <div class="kpi-sub"><span class="up">↑ 5</span> since yesterday</div>
+          </div>
+          <div class="kpi-card accent-amber">
+            <div class="kpi-label">PA Pending</div>
+            <div class="kpi-value">23</div>
+            <div class="kpi-sub">Avg wait <span style="font-weight:600;color:var(--navy);">2.1 days</span></div>
+          </div>
+          <div class="kpi-card accent-red">
+            <div class="kpi-label">PA Denied</div>
+            <div class="kpi-value">4</div>
+            <div class="kpi-sub">2 appeal-eligible</div>
+          </div>
+          <div class="kpi-card accent-blue">
+            <div class="kpi-label">Expiring ≤ 30 days</div>
+            <div class="kpi-value">8</div>
+            <div class="kpi-sub">3 need renewal now</div>
+          </div>
+          <div class="kpi-card accent-purple">
+            <div class="kpi-label">Avg Approval Time</div>
+            <div class="kpi-value">2.3d</div>
+            <div class="kpi-sub"><span class="up">↓ 0.4d</span> vs last month</div>
+          </div>
+        </div>
+
+        <!-- Urgent banner -->
+        <div class="urgent-banner">
+          🚨 <span>3 patients have a PA expiring within <strong>7 days</strong> — renewal not yet initiated. <span style="text-decoration:underline;cursor:pointer;">Start renewals →</span></span>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <!-- Dispense readiness table -->
+            <div class="sec-header">
+              Dispense Readiness Queue
+              <span class="sec-header-count">47 ready</span>
+              <span class="sec-header-action">Export CSV</span>
+            </div>
+            <div class="queue-card">
+              <table class="queue-table">
+                <thead>
+                  <tr>
+                    <th>Patient</th>
+                    <th>Drug</th>
+                    <th>PA Ref</th>
+                    <th>Status</th>
+                    <th>Auth Expires</th>
+                    <th>Qty Auth</th>
+                    <th>Fills Remaining</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr onclick="alert('Patient detail: Marcus T.')">
+                    <td><div class="cell-primary">Marcus T.</div><div class="cell-sub">DOB 03/12/1971</div></td>
+                    <td><div class="cell-primary">Adalimumab 40mg</div><div class="cell-sub">SQ biweekly</div></td>
+                    <td><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--blue);">PA-2026-08841</span></td>
+                    <td><span class="pill ready">✓ Ready</span></td>
+                    <td><span class="auth-validity expiring">Apr 14, 2026 ⚠</span></td>
+                    <td class="qty-cell">26 units</td>
+                    <td class="qty-cell">2 of 26</td>
+                  </tr>
+                  <tr onclick="alert('Patient detail: Diana R.')">
+                    <td><div class="cell-primary">Diana R.</div><div class="cell-sub">DOB 08/22/1985</div></td>
+                    <td><div class="cell-primary">Semaglutide 1mg</div><div class="cell-sub">SQ weekly</div></td>
+                    <td><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--blue);">PA-2026-07103</span></td>
+                    <td><span class="pill ready">✓ Ready</span></td>
+                    <td><span class="auth-validity ok">Jan 30, 2027</span></td>
+                    <td class="qty-cell">52 units</td>
+                    <td class="qty-cell">44 of 52</td>
+                  </tr>
+                  <tr onclick="alert('Patient detail: Robert K.')">
+                    <td><div class="cell-primary">Robert K.</div><div class="cell-sub">DOB 11/05/1968</div></td>
+                    <td><div class="cell-primary">Apixaban 5mg</div><div class="cell-sub">Oral twice daily</div></td>
+                    <td><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--blue);">PA-2026-06812</span></td>
+                    <td><span class="pill ready">✓ Ready</span></td>
+                    <td><span class="auth-validity ok">Mar 3, 2027</span></td>
+                    <td class="qty-cell">360 tabs</td>
+                    <td class="qty-cell">290 of 360</td>
+                  </tr>
+                  <tr onclick="alert('Patient detail: Yvonne M.')">
+                    <td><div class="cell-primary">Yvonne M.</div><div class="cell-sub">DOB 06/18/1979</div></td>
+                    <td><div class="cell-primary">Dupilumab 300mg</div><div class="cell-sub">SQ biweekly</div></td>
+                    <td><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--blue);">PA-2026-08204</span></td>
+                    <td><span class="pill blocked">✗ PA Denied</span></td>
+                    <td><span style="color:var(--gray-500);font-size:12px;">—</span></td>
+                    <td class="qty-cell">—</td>
+                    <td class="qty-cell">—</td>
+                  </tr>
+                  <tr onclick="alert('Patient detail: Henry G.')">
+                    <td><div class="cell-primary">Henry G.</div><div class="cell-sub">DOB 02/28/1955</div></td>
+                    <td><div class="cell-primary">Etanercept 50mg</div><div class="cell-sub">SQ weekly</div></td>
+                    <td><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--blue);">PA-2026-05990</span></td>
+                    <td><span class="pill expiring">⚠ Expiring soon</span></td>
+                    <td><span class="auth-validity expiring">Jun 24, 2026 ⚠</span></td>
+                    <td class="qty-cell">26 units</td>
+                    <td class="qty-cell">24 of 26</td>
+                  </tr>
+                  <tr onclick="alert('Patient detail: Sandra L.')">
+                    <td><div class="cell-primary">Sandra L.</div><div class="cell-sub">DOB 09/14/1990</div></td>
+                    <td><div class="cell-primary">Ustekinumab 45mg</div><div class="cell-sub">SQ q12 weeks</div></td>
+                    <td><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--blue);">PA-2026-09011</span></td>
+                    <td><span class="pill pending">⏳ PA Pending</span></td>
+                    <td><span style="color:var(--gray-500);font-size:12px;">Awaiting decision</span></td>
+                    <td class="qty-cell">—</td>
+                    <td class="qty-cell">—</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Right sidebar -->
+          <div>
+            <div class="small-card">
+              <div class="small-card-title">📊 Plan approval rates</div>
+              <div class="rate-row"><span class="rate-label">BlueCross Adv.</span><div class="rate-track"><div class="rate-fill" style="width:81%;background:var(--green);"></div></div><span class="rate-val">81%</span></div>
+              <div class="rate-row"><span class="rate-label">Aetna PPO</span><div class="rate-track"><div class="rate-fill" style="width:74%;"></div></div><span class="rate-val">74%</span></div>
+              <div class="rate-row"><span class="rate-label">United Gold</span><div class="rate-track"><div class="rate-fill" style="width:68%;"></div></div><span class="rate-val">68%</span></div>
+              <div class="rate-row"><span class="rate-label">Cigna Select</span><div class="rate-track"><div class="rate-fill" style="width:79%;"></div></div><span class="rate-val">79%</span></div>
+              <div class="rate-row"><span class="rate-label">Humana RA</span><div class="rate-track"><div class="rate-fill" style="width:55%;background:var(--amber);"></div></div><span class="rate-val">55%</span></div>
+            </div>
+            <div class="small-card">
+              <div class="small-card-title">🔔 Recent activity</div>
+              <div class="feed-item"><div class="feed-dot green"></div><div class="feed-text"><strong>PA-08841 approved</strong> — Adalimumab · Marcus T.</div><div class="feed-time">9m ago</div></div>
+              <div class="feed-item"><div class="feed-dot red"></div><div class="feed-text"><strong>PA-08204 denied</strong> — Dupilumab · Yvonne M. · Missing step therapy docs.</div><div class="feed-time">1h ago</div></div>
+              <div class="feed-item"><div class="feed-dot amber"></div><div class="feed-text"><strong>PA-05990 expiring</strong> in 8 days — Etanercept · Henry G.</div><div class="feed-time">2h ago</div></div>
+              <div class="feed-item"><div class="feed-dot"></div><div class="feed-text"><strong>PA-09011 submitted</strong> — Ustekinumab · Sandra L.</div><div class="feed-time">3h ago</div></div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /pbm view -->
+
+
+      <!-- ════════════════════════════════════
+           AUTH SPECIALIST VIEW
+      ════════════════════════════════════ -->
+      <div class="role-view" id="view-specialist">
+
+        <div class="kpi-strip cols-4">
+          <div class="kpi-card accent-blue">
+            <div class="kpi-label">In Queue</div>
+            <div class="kpi-value">14</div>
+            <div class="kpi-sub">Assigned to you today</div>
+          </div>
+          <div class="kpi-card accent-red">
+            <div class="kpi-label">SLA Breaching</div>
+            <div class="kpi-value">3</div>
+            <div class="kpi-sub">Due within 4 hours</div>
+          </div>
+          <div class="kpi-card accent-amber">
+            <div class="kpi-label">Needs Info</div>
+            <div class="kpi-value">6</div>
+            <div class="kpi-sub">Awaiting prescriber response</div>
+          </div>
+          <div class="kpi-card accent-green">
+            <div class="kpi-label">Closed Today</div>
+            <div class="kpi-value">9</div>
+            <div class="kpi-sub"><span class="up">↑ 2</span> vs yesterday</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <div class="sec-header">
+              My Work Queue
+              <span class="sec-header-count">14 open</span>
+              <span class="sec-header-action">Reassign</span>
+            </div>
+            <div class="queue-card">
+              <table class="queue-table">
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th>Patient · Drug</th>
+                    <th>Plan</th>
+                    <th>Prob.</th>
+                    <th>Status</th>
+                    <th>SLA</th>
+                    <th>Missing</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr onclick="alert('Open PA-08841')">
+                    <td><span class="priority high"></span></td>
+                    <td><div class="cell-primary">Marcus T. — Adalimumab</div><div class="cell-sub">PA-2026-08841 · Rheumatology</div></td>
+                    <td style="font-size:12px;">BlueCross Adv.</td>
+                    <td><span style="font-weight:700;color:var(--green);">82%</span></td>
+                    <td><span class="pill info-needed">Info needed</span></td>
+                    <td><span class="sla urgent">2h 14m</span></td>
+                    <td><span style="font-size:11.5px;color:var(--red);">TB screening</span></td>
+                  </tr>
+                  <tr onclick="alert('Open PA-08204')">
+                    <td><span class="priority high"></span></td>
+                    <td><div class="cell-primary">Yvonne M. — Dupilumab</div><div class="cell-sub">PA-2026-08204 · Dermatology</div></td>
+                    <td style="font-size:12px;">Aetna PPO</td>
+                    <td><span style="font-weight:700;color:var(--amber);">54%</span></td>
+                    <td><span class="pill pending">Pending</span></td>
+                    <td><span class="sla urgent">3h 50m</span></td>
+                    <td><span style="font-size:11.5px;color:var(--red);">Step therapy</span></td>
+                  </tr>
+                  <tr onclick="alert('Open PA-09011')">
+                    <td><span class="priority medium"></span></td>
+                    <td><div class="cell-primary">Sandra L. — Ustekinumab</div><div class="cell-sub">PA-2026-09011 · Gastroenterology</div></td>
+                    <td style="font-size:12px;">United Gold</td>
+                    <td><span style="font-weight:700;color:var(--green);">77%</span></td>
+                    <td><span class="pill in-review">In review</span></td>
+                    <td><span class="sla warn">1d 2h</span></td>
+                    <td><span style="font-size:11.5px;color:var(--green);">Complete</span></td>
+                  </tr>
+                  <tr onclick="alert('Open PA-07882')">
+                    <td><span class="priority medium"></span></td>
+                    <td><div class="cell-primary">Chen W. — Secukinumab</div><div class="cell-sub">PA-2026-07882 · Rheumatology</div></td>
+                    <td style="font-size:12px;">Cigna Select</td>
+                    <td><span style="font-weight:700;color:var(--blue);">69%</span></td>
+                    <td><span class="pill pending">Pending</span></td>
+                    <td><span class="sla warn">1d 6h</span></td>
+                    <td><span style="font-size:11.5px;color:var(--amber);">Lab values</span></td>
+                  </tr>
+                  <tr onclick="alert('Open PA-07241')">
+                    <td><span class="priority low"></span></td>
+                    <td><div class="cell-primary">Robert K. — Abatacept</div><div class="cell-sub">PA-2026-07241 · Rheumatology</div></td>
+                    <td style="font-size:12px;">BlueCross Adv.</td>
+                    <td><span style="font-weight:700;color:var(--green);">91%</span></td>
+                    <td><span class="pill in-review">In review</span></td>
+                    <td><span class="sla ok">2d 4h</span></td>
+                    <td><span style="font-size:11.5px;color:var(--green);">Complete</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <div class="small-card">
+              <div class="small-card-title">⚡ High-priority actions</div>
+              <div class="feed-item"><div class="feed-dot red"></div><div class="feed-text">Call prescriber for <strong>TB result</strong> — PA-08841 · SLA in 2h</div><div class="feed-time">Now</div></div>
+              <div class="feed-item"><div class="feed-dot red"></div><div class="feed-text">Step therapy docs overdue — PA-08204 · Yvonne M.</div><div class="feed-time">Now</div></div>
+              <div class="feed-item"><div class="feed-dot amber"></div><div class="feed-text">Lab values requested — PA-07882 · Chen W.</div><div class="feed-time">4h ago</div></div>
+              <div class="feed-item"><div class="feed-dot"></div><div class="feed-text">PA-07241 ready for final review</div><div class="feed-time">1h ago</div></div>
+            </div>
+            <div class="small-card">
+              <div class="small-card-title">📈 My performance — June</div>
+              <div class="rate-row"><span class="rate-label">Closed</span><div class="rate-track"><div class="rate-fill" style="width:84%;background:var(--green);"></div></div><span class="rate-val">84</span></div>
+              <div class="rate-row"><span class="rate-label">Avg handle</span><div class="rate-track"><div class="rate-fill" style="width:72%;"></div></div><span class="rate-val">1.8d</span></div>
+              <div class="rate-row"><span class="rate-label">SLA met</span><div class="rate-track"><div class="rate-fill" style="width:91%;background:var(--green);"></div></div><span class="rate-val">91%</span></div>
+              <div class="rate-row"><span class="rate-label">1st-pass rate</span><div class="rate-track"><div class="rate-fill" style="width:76%;"></div></div><span class="rate-val">76%</span></div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /specialist view -->
+
+
+      <!-- ════════════════════════════════════
+           PRESCRIBER VIEW
+      ════════════════════════════════════ -->
+      <div class="role-view" id="view-prescriber">
+
+        <div class="kpi-strip cols-4">
+          <div class="kpi-card accent-amber">
+            <div class="kpi-label">Action Required</div>
+            <div class="kpi-value">2</div>
+            <div class="kpi-sub">From your practice</div>
+          </div>
+          <div class="kpi-card accent-blue">
+            <div class="kpi-label">Pending Decision</div>
+            <div class="kpi-value">5</div>
+            <div class="kpi-sub">Avg wait 2.3 days</div>
+          </div>
+          <div class="kpi-card accent-green">
+            <div class="kpi-label">Approved — Active</div>
+            <div class="kpi-value">31</div>
+            <div class="kpi-sub">Across all plans</div>
+          </div>
+          <div class="kpi-card accent-red">
+            <div class="kpi-label">Denied / Appeal</div>
+            <div class="kpi-value">3</div>
+            <div class="kpi-sub">2 appeal-eligible</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <div class="sec-header">My submissions <span class="sec-header-count">39 total</span> <span class="sec-header-action">New PA request</span></div>
+            <div class="queue-card">
+              <table class="queue-table">
+                <thead>
+                  <tr>
+                    <th>Patient</th>
+                    <th>Drug</th>
+                    <th>Plan</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr onclick="alert('Open PA-08841')">
+                    <td><div class="cell-primary">Marcus T.</div><div class="cell-sub">DOB 03/12/1971</div></td>
+                    <td><div class="cell-primary">Adalimumab</div><div class="cell-sub">PA-08841</div></td>
+                    <td style="font-size:12px;">BlueCross Adv.</td>
+                    <td><span class="pill info-needed">Info needed</span></td>
+                    <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">Jun 14</td>
+                    <td><span style="color:var(--red);font-size:12px;font-weight:600;cursor:pointer;">Upload TB result →</span></td>
+                  </tr>
+                  <tr onclick="alert('Open PA-08204')">
+                    <td><div class="cell-primary">Yvonne M.</div><div class="cell-sub">DOB 06/18/1979</div></td>
+                    <td><div class="cell-primary">Dupilumab</div><div class="cell-sub">PA-08204</div></td>
+                    <td style="font-size:12px;">Aetna PPO</td>
+                    <td><span class="pill info-needed">Info needed</span></td>
+                    <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">Jun 12</td>
+                    <td><span style="color:var(--red);font-size:12px;font-weight:600;cursor:pointer;">Add step therapy →</span></td>
+                  </tr>
+                  <tr onclick="alert('Open PA-09011')">
+                    <td><div class="cell-primary">Sandra L.</div><div class="cell-sub">DOB 09/14/1990</div></td>
+                    <td><div class="cell-primary">Ustekinumab</div><div class="cell-sub">PA-09011</div></td>
+                    <td style="font-size:12px;">United Gold</td>
+                    <td><span class="pill in-review">In review</span></td>
+                    <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">Jun 16</td>
+                    <td><span style="color:var(--gray-500);font-size:12px;">—</span></td>
+                  </tr>
+                  <tr onclick="alert('Open PA-07103')">
+                    <td><div class="cell-primary">Diana R.</div><div class="cell-sub">DOB 08/22/1985</div></td>
+                    <td><div class="cell-primary">Semaglutide</div><div class="cell-sub">PA-07103</div></td>
+                    <td style="font-size:12px;">BlueCross Adv.</td>
+                    <td><span class="pill approved">✓ Approved</span></td>
+                    <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">May 28</td>
+                    <td><span style="color:var(--green);font-size:12px;">Valid to Jan 2027</span></td>
+                  </tr>
+                  <tr onclick="alert('Open PA-06812')">
+                    <td><div class="cell-primary">Robert K.</div><div class="cell-sub">DOB 11/05/1968</div></td>
+                    <td><div class="cell-primary">Apixaban</div><div class="cell-sub">PA-06812</div></td>
+                    <td style="font-size:12px;">Cigna Select</td>
+                    <td><span class="pill approved">✓ Approved</span></td>
+                    <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">Apr 3</td>
+                    <td><span style="color:var(--green);font-size:12px;">Valid to Mar 2027</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- PA status timeline for selected request -->
+            <div style="margin-top:20px;">
+              <div class="sec-header">Status timeline — PA-08841 (Adalimumab · Marcus T.)</div>
+              <div class="queue-card" style="padding:16px;">
+                <div class="timeline">
+                  <div class="tl-item">
+                    <div class="tl-line-wrap"><div class="tl-dot green"></div><div class="tl-connector"></div></div>
+                    <div class="tl-body"><div class="tl-title">Intake completed</div><div class="tl-sub">Drug, diagnosis, prescriber, demographics captured</div><div class="tl-date">Jun 14, 2026 · 9:12 AM</div></div>
+                  </div>
+                  <div class="tl-item">
+                    <div class="tl-line-wrap"><div class="tl-dot green"></div><div class="tl-connector"></div></div>
+                    <div class="tl-body"><div class="tl-title">PA criteria reviewed</div><div class="tl-sub">3 of 4 criteria satisfied; TB lab flagged as missing</div><div class="tl-date">Jun 14, 2026 · 9:18 AM</div></div>
+                  </div>
+                  <div class="tl-item">
+                    <div class="tl-line-wrap"><div class="tl-dot green"></div><div class="tl-connector"></div></div>
+                    <div class="tl-body"><div class="tl-title">Documents uploaded &amp; extracted</div><div class="tl-sub">Progress note, lab report, medication history processed</div><div class="tl-date">Jun 14, 2026 · 10:04 AM</div></div>
+                  </div>
+                  <div class="tl-item">
+                    <div class="tl-line-wrap"><div class="tl-dot blue"></div><div class="tl-connector"></div></div>
+                    <div class="tl-body"><div class="tl-title">Submitted to BlueCross Advantage</div><div class="tl-sub">Sent via EDI · Standard review requested</div><div class="tl-date">Jun 14, 2026 · 10:22 AM</div></div>
+                  </div>
+                  <div class="tl-item">
+                    <div class="tl-line-wrap"><div class="tl-dot amber"></div><div class="tl-connector"></div></div>
+                    <div class="tl-body"><div class="tl-title">Additional information requested</div><div class="tl-sub">Plan requests TB screening result (IGRA or PPD within 12 months)</div><div class="tl-date">Jun 16, 2026 · 8:45 AM</div></div>
+                  </div>
+                  <div class="tl-item">
+                    <div class="tl-line-wrap"><div class="tl-dot gray"></div></div>
+                    <div class="tl-body"><div class="tl-title" style="color:var(--gray-500);">Awaiting final determination</div><div class="tl-sub" style="color:var(--gray-400);">Expected by Jun 19, 2026</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="small-card" style="background:var(--amber-light);border-color:#FDE68A;">
+              <div class="small-card-title">⚠ Action required — 2 requests</div>
+              <div class="feed-item"><div class="feed-dot red"></div><div class="feed-text"><strong>Marcus T.</strong> — TB screening result needed. Plan has requested this by Jun 19.</div><div class="feed-time">Today</div></div>
+              <div class="feed-item"><div class="feed-dot amber"></div><div class="feed-text"><strong>Yvonne M.</strong> — Step therapy documentation incomplete. Aetna cannot proceed.</div><div class="feed-time">Jun 14</div></div>
+            </div>
+            <div class="small-card">
+              <div class="small-card-title">📊 My approval rate</div>
+              <div class="rate-row"><span class="rate-label">Overall</span><div class="rate-track"><div class="rate-fill" style="width:78%;background:var(--green);"></div></div><span class="rate-val">78%</span></div>
+              <div class="rate-row"><span class="rate-label">Biologics</span><div class="rate-track"><div class="rate-fill" style="width:71%;"></div></div><span class="rate-val">71%</span></div>
+              <div class="rate-row"><span class="rate-label">1st submission</span><div class="rate-track"><div class="rate-fill" style="width:65%;"></div></div><span class="rate-val">65%</span></div>
+              <div style="margin-top:10px;font-size:12px;color:var(--gray-500);">Tip: complete all documentation before submitting to raise your first-pass rate.</div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /prescriber view -->
+
+
+      <!-- ════════════════════════════════════
+           HEALTH PLAN REVIEWER VIEW
+      ════════════════════════════════════ -->
+      <div class="role-view" id="view-plan">
+
+        <div class="kpi-strip cols-4">
+          <div class="kpi-card accent-red">
+            <div class="kpi-label">Due Today</div>
+            <div class="kpi-value">7</div>
+            <div class="kpi-sub">Statutory deadline</div>
+          </div>
+          <div class="kpi-card accent-amber">
+            <div class="kpi-label">Pending Review</div>
+            <div class="kpi-value">29</div>
+            <div class="kpi-sub">Avg age 1.8 days</div>
+          </div>
+          <div class="kpi-card accent-purple">
+            <div class="kpi-label">P2P Requested</div>
+            <div class="kpi-value">3</div>
+            <div class="kpi-sub">Peer-to-peer calls queued</div>
+          </div>
+          <div class="kpi-card accent-green">
+            <div class="kpi-label">Decided — June</div>
+            <div class="kpi-value">142</div>
+            <div class="kpi-sub">67% approved · 33% denied</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <div class="sec-header">Adjudication queue <span class="sec-header-count">7 due today</span></div>
+
+            <!-- Decision cards -->
+            <div class="decision-card" onclick="void(0)">
+              <div class="decision-card-top">
+                <div class="decision-card-icon">💊</div>
+                <div class="decision-card-meta">
+                  <div class="decision-card-name">Adalimumab — Marcus T. · F52</div>
+                  <div class="decision-card-sub">PA-2026-08841 · BlueCross Advantage · Rheumatology · Dr. Sarah Chen</div>
+                  <div class="decision-card-criteria" style="margin-top:6px;">
+                    <span class="crit-chip met">✓ Diagnosis</span>
+                    <span class="crit-chip met">✓ Specialty</span>
+                    <span class="crit-chip met">✓ Step therapy</span>
+                    <span class="crit-chip unmet">✗ TB screening</span>
+                  </div>
+                </div>
+                <div class="decision-card-due urgent">Due 2:00 PM</div>
+              </div>
+              <div class="decision-actions">
+                <button class="dec-btn approve" onclick="event.stopPropagation();alert('Approve PA-08841?')">✓ Approve</button>
+                <button class="dec-btn deny"    onclick="event.stopPropagation();alert('Deny PA-08841?')">✗ Deny</button>
+                <button class="dec-btn more"    onclick="event.stopPropagation();alert('Request more info')">⚡ Need info</button>
+                <button class="dec-btn p2p"     onclick="event.stopPropagation();alert('Schedule P2P call')">☎ P2P</button>
+              </div>
+            </div>
+
+            <div class="decision-card">
+              <div class="decision-card-top">
+                <div class="decision-card-icon">💉</div>
+                <div class="decision-card-meta">
+                  <div class="decision-card-name">Ustekinumab — Sandra L. · F35</div>
+                  <div class="decision-card-sub">PA-2026-09011 · United Gold · Gastroenterology · Dr. Park</div>
+                  <div class="decision-card-criteria" style="margin-top:6px;">
+                    <span class="crit-chip met">✓ Diagnosis</span>
+                    <span class="crit-chip met">✓ Specialty</span>
+                    <span class="crit-chip met">✓ Step therapy</span>
+                    <span class="crit-chip met">✓ Labs</span>
+                  </div>
+                </div>
+                <div class="decision-card-due soon">Due 5:00 PM</div>
+              </div>
+              <div class="decision-actions">
+                <button class="dec-btn approve" onclick="event.stopPropagation();alert('Approve PA-09011')">✓ Approve</button>
+                <button class="dec-btn deny"    onclick="event.stopPropagation();alert('Deny PA-09011')">✗ Deny</button>
+                <button class="dec-btn more"    onclick="event.stopPropagation();alert('Request more info')">⚡ Need info</button>
+                <button class="dec-btn p2p"     onclick="event.stopPropagation();alert('Schedule P2P')">☎ P2P</button>
+              </div>
+            </div>
+
+            <div class="decision-card">
+              <div class="decision-card-top">
+                <div class="decision-card-icon">🧪</div>
+                <div class="decision-card-meta">
+                  <div class="decision-card-name">Secukinumab — Chen W. · M44</div>
+                  <div class="decision-card-sub">PA-2026-07882 · Cigna Select · Rheumatology · Dr. Ortiz</div>
+                  <div class="decision-card-criteria" style="margin-top:6px;">
+                    <span class="crit-chip met">✓ Diagnosis</span>
+                    <span class="crit-chip met">✓ Specialty</span>
+                    <span class="crit-chip warn">⚠ Step therapy</span>
+                    <span class="crit-chip warn">⚠ Labs pending</span>
+                  </div>
+                </div>
+                <div class="decision-card-due soon">Due tomorrow</div>
+              </div>
+              <div class="decision-actions">
+                <button class="dec-btn approve" onclick="event.stopPropagation();alert('Approve PA-07882')">✓ Approve</button>
+                <button class="dec-btn deny"    onclick="event.stopPropagation();alert('Deny PA-07882')">✗ Deny</button>
+                <button class="dec-btn more"    onclick="event.stopPropagation();alert('Request more info')">⚡ Need info</button>
+                <button class="dec-btn p2p"     onclick="event.stopPropagation();alert('Schedule P2P')">☎ P2P</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="small-card">
+              <div class="small-card-title">☎ P2P calls queued</div>
+              <div class="feed-item"><div class="feed-dot purple"></div><div class="feed-text"><strong>Dr. Sarah Chen</strong> — Adalimumab · Marcus T. · Requested Jun 15</div><div class="feed-time">PA-08841</div></div>
+              <div class="feed-item"><div class="feed-dot purple"></div><div class="feed-text"><strong>Dr. Ortiz</strong> — Secukinumab · Chen W. · Requested Jun 16</div><div class="feed-time">PA-07882</div></div>
+              <div class="feed-item"><div class="feed-dot purple"></div><div class="feed-text"><strong>Dr. Nair</strong> — Dupilumab · Yvonne M. · Appeal requested</div><div class="feed-time">PA-08204</div></div>
+            </div>
+            <div class="small-card">
+              <div class="small-card-title">📊 Decisions — June</div>
+              <div class="rate-row"><span class="rate-label">Approved</span><div class="rate-track"><div class="rate-fill" style="width:67%;background:var(--green);"></div></div><span class="rate-val">67%</span></div>
+              <div class="rate-row"><span class="rate-label">Denied</span><div class="rate-track"><div class="rate-fill" style="width:24%;background:var(--red);"></div></div><span class="rate-val">24%</span></div>
+              <div class="rate-row"><span class="rate-label">Appealed</span><div class="rate-track"><div class="rate-fill" style="width:9%;background:var(--purple);"></div></div><span class="rate-val">9%</span></div>
+              <div class="rate-row"><span class="rate-label">On-time</span><div class="rate-track"><div class="rate-fill" style="width:94%;"></div></div><span class="rate-val">94%</span></div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /plan view -->
+
+    </div><!-- /page-body -->
+  </div><!-- /main-area -->
+</div><!-- /shell -->
+
+<script>
+  // Activate PBM as default
+  setRole('pbm', document.querySelector('.role-btn:first-child'));
+
+  function setRole(role, btn) {
+    // Hide all views
+    document.querySelectorAll('.role-view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+
+    // Show selected view
+    const view = document.getElementById('view-' + role);
+    if (view) view.classList.add('active');
+    if (btn) btn.classList.add('active');
+
+    // Update topbar subtitle
+    const labels = {
+      pbm: 'PBM / Pharmacy — Dispense readiness',
+      specialist: 'Auth Specialist — Work queue',
+      prescriber: 'Prescriber — My submissions',
+      plan: 'Health Plan — Adjudication queue'
+    };
+    document.querySelector('.topbar-sub').textContent = labels[role] || '';
+  }
+</script>
+
+</body>
+</html>
