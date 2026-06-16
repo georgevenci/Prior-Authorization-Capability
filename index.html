@@ -3,9 +3,1572 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>AuthFlow — Workflow Dashboard</title>
+<title>AuthFlow — Prior Authorization Platform</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style>
+/* ═══════════════════════════════════════════
+   SHARED RESET & TOKENS
+═══════════════════════════════════════════ */
+:root {
+  --navy:        #1B2A4A;
+  --blue:        #2563EB;
+  --blue-light:  #EFF4FF;
+  --blue-mid:    #BFCFEF;
+  --gray-50:     #F8F9FB;
+  --gray-100:    #EEF0F4;
+  --gray-200:    #E2E6ED;
+  --gray-300:    #C9CDD8;
+  --gray-500:    #6B7280;
+  --gray-700:    #374151;
+  --white:       #FFFFFF;
+  --green:       #059669;
+  --green-light: #ECFDF5;
+  --green-mid:   #A7F3D0;
+  --amber:       #D97706;
+  --amber-light: #FFFBEB;
+  --red:         #DC2626;
+  --red-light:   #FEF2F2;
+  --purple:      #7C3AED;
+  --purple-light:#F5F3FF;
+  --purple-mid:  #DDD6FE;
+  --teal:        #0D9488;
+  --teal-light:  #F0FDFA;
+  --teal-mid:    #99F6E4;
+  --radius:      6px;
+  --shadow-sm:   0 1px 3px rgba(0,0,0,.08);
+  --shadow-md:   0 4px 14px rgba(0,0,0,.10);
+  --shadow-lg:   0 8px 28px rgba(0,0,0,.13);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--gray-50); color: var(--gray-700); min-height: 100vh; }
+
+/* ── SPA page visibility ── */
+.spa-page { display: none; min-height: 100vh; }
+.spa-page.active { display: block; }
+
+/* ── Page transition ── */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.spa-page.active { animation: fadeIn .18s ease; }
+
+</style>
+
+<!-- ── Per-page styles ── -->
+<style data-page="intake">
+/* === INTAKE PAGE === */
+
+  /* ── Tokens ── */
+  :root {
+    --navy:       #1B2A4A;
+    --blue:       #2563EB;
+    --blue-light: #EFF4FF;
+    --blue-mid:   #BFCFEF;
+    --gray-50:    #F8F9FB;
+    --gray-100:   #EEF0F4;
+    --gray-300:   #C9CDD8;
+    --gray-500:   #6B7280;
+    --gray-700:   #374151;
+    --white:      #FFFFFF;
+    --green:      #059669;
+    --green-light:#ECFDF5;
+    --amber:      #D97706;
+    --amber-light:#FFFBEB;
+    --red:        #DC2626;
+    --red-light:  #FEF2F2;
+    --radius:     6px;
+    --shadow-sm:  0 1px 3px rgba(0,0,0,.08);
+    --shadow-md:  0 4px 12px rgba(0,0,0,.10);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-700);
+    min-height: 100vh;
+  }
+
+  /* ── Top bar ── */
+  .topbar {
+    background: var(--navy);
+    color: var(--white);
+    height: 52px;
+    display: flex;
+    align-items: center;
+    padding: 0 28px;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-logo {
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: .5px;
+    color: var(--white);
+    margin-right: 8px;
+  }
+  .topbar-logo span { color: #7BA7F7; }
+  .topbar-sep { width: 1px; height: 20px; background: rgba(255,255,255,.2); }
+  .topbar-breadcrumb {
+    font-size: 13px;
+    color: rgba(255,255,255,.65);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .topbar-breadcrumb b { color: rgba(255,255,255,.95); font-weight: 500; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: #3B5A9A;
+    font-size: 12px; font-weight: 600; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── Progress rail ── */
+  .progress-rail {
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-100);
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    height: 48px;
+  }
+  .rail-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--gray-300);
+    padding-right: 20px;
+    position: relative;
+  }
+  .rail-step.active  { color: var(--blue); }
+  .rail-step.done    { color: var(--green); }
+  .rail-step-num {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid currentColor;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .rail-step.active .rail-step-num {
+    background: var(--blue); color: #fff; border-color: var(--blue);
+  }
+  .rail-step.done .rail-step-num {
+    background: var(--green); color: #fff; border-color: var(--green);
+  }
+  .rail-arrow {
+    color: var(--gray-300);
+    font-size: 13px;
+    padding-right: 20px;
+    flex-shrink: 0;
+  }
+
+  /* ── Layout ── */
+  .page {
+    max-width: 900px;
+    margin: 32px auto 80px;
+    padding: 0 20px;
+  }
+
+  .page-header {
+    margin-bottom: 24px;
+  }
+  .page-header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--navy);
+    letter-spacing: -.3px;
+  }
+  .page-header p {
+    font-size: 13.5px;
+    color: var(--gray-500);
+    margin-top: 4px;
+  }
+
+  /* ── PA likelihood chip ── */
+  .likelihood-bar {
+    background: var(--white);
+    border: 1px solid var(--gray-100);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+  .likelihood-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .7px;
+    color: var(--gray-500);
+    white-space: nowrap;
+  }
+  .likelihood-track {
+    flex: 1;
+    height: 8px;
+    background: var(--gray-100);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .likelihood-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: var(--gray-300);
+    transition: width .5s ease, background .5s ease;
+  }
+  .likelihood-fill.low    { background: var(--red);   }
+  .likelihood-fill.medium { background: var(--amber); }
+  .likelihood-fill.high   { background: var(--green); }
+  .likelihood-badge {
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 99px;
+    white-space: nowrap;
+    background: var(--gray-100);
+    color: var(--gray-500);
+    transition: all .3s;
+  }
+  .likelihood-badge.low    { background: var(--red-light);   color: var(--red);   }
+  .likelihood-badge.medium { background: var(--amber-light); color: var(--amber); }
+  .likelihood-badge.high   { background: var(--green-light); color: var(--green); }
+  .likelihood-req {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gray-500);
+    white-space: nowrap;
+  }
+  .likelihood-req.yes { color: var(--blue); }
+  .likelihood-req.no  { color: var(--green); }
+
+  /* ── Card ── */
+  .card {
+    background: var(--white);
+    border: 1px solid var(--gray-100);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--gray-100);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-header-icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    background: var(--blue-light);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .card-header h2 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--navy);
+  }
+  .card-header .card-subtitle {
+    margin-left: auto;
+    font-size: 11.5px;
+    color: var(--gray-500);
+  }
+  .card-body { padding: 20px; }
+
+  /* ── Grid ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .col-span-2 { grid-column: span 2; }
+
+  /* ── Form elements ── */
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gray-700);
+    letter-spacing: .1px;
+  }
+  .field label .req { color: var(--blue); margin-left: 2px; }
+  .field label .hint {
+    font-weight: 400;
+    color: var(--gray-500);
+    margin-left: 4px;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  select,
+  textarea {
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    color: var(--gray-700);
+    background: var(--white);
+    border: 1.5px solid var(--gray-300);
+    border-radius: var(--radius);
+    padding: 8px 11px;
+    outline: none;
+    transition: border-color .15s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* ── Drug search ── */
+  .search-wrap { position: relative; }
+  .search-wrap input { padding-left: 34px; }
+  .search-icon {
+    position: absolute;
+    left: 11px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--gray-500);
+    font-size: 14px;
+    pointer-events: none;
+  }
+  .search-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0; right: 0;
+    background: var(--white);
+    border: 1.5px solid var(--blue-mid);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    z-index: 50;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .search-dropdown.open { display: block; }
+  .search-option {
+    padding: 9px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--gray-100);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .search-option:last-child { border-bottom: none; }
+  .search-option:hover { background: var(--blue-light); }
+  .search-option-name { font-weight: 500; color: var(--navy); }
+  .search-option-detail { font-size: 11.5px; color: var(--gray-500); font-family: 'JetBrains Mono', monospace; }
+  .drug-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--blue-light);
+    border: 1px solid var(--blue-mid);
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--navy);
+    margin-top: 6px;
+  }
+  .drug-tag button {
+    background: none; border: none; cursor: pointer;
+    color: var(--gray-500); font-size: 14px; line-height: 1;
+    padding: 0;
+  }
+  .drug-tag button:hover { color: var(--red); }
+
+  /* ── PA Required indicator ── */
+  .pa-indicator {
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 4px;
+    display: none;
+  }
+  .pa-indicator.required { display: inline-block; background: var(--blue-light); color: var(--blue); }
+  .pa-indicator.not-required { display: inline-block; background: var(--green-light); color: var(--green); }
+
+  /* ── ICD row ── */
+  .icd-row { display: flex; gap: 8px; align-items: flex-end; }
+  .icd-code-field { flex: 0 0 120px; }
+  .icd-desc-field { flex: 1; }
+  .add-icd {
+    flex-shrink: 0;
+    height: 36px; padding: 0 12px;
+    background: var(--blue-light);
+    color: var(--blue);
+    border: 1.5px solid var(--blue-mid);
+    border-radius: var(--radius);
+    font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s;
+  }
+  .add-icd:hover { background: var(--blue); color: #fff; }
+
+  /* ── Blank placeholder ── */
+  .blank-box {
+    border: 1.5px dashed var(--gray-300);
+    border-radius: var(--radius);
+    background: var(--gray-50);
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--gray-500);
+    font-size: 12.5px;
+    font-style: italic;
+  }
+  .blank-box strong { display: block; font-size: 13px; font-style: normal; color: var(--gray-700); margin-bottom: 4px; }
+
+  /* ── Demographics sex toggle ── */
+  .toggle-group { display: flex; gap: 0; }
+  .toggle-btn {
+    flex: 1;
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 500;
+    background: var(--white);
+    border: 1.5px solid var(--gray-300);
+    cursor: pointer;
+    transition: all .15s;
+    color: var(--gray-700);
+  }
+  .toggle-btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+  .toggle-btn:last-child  { border-radius: 0 var(--radius) var(--radius) 0; }
+  .toggle-btn:not(:first-child) { border-left: none; }
+  .toggle-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); z-index: 1; }
+
+  /* ── Action footer ── */
+  .footer-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--white);
+    border-top: 1px solid var(--gray-100);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 -2px 8px rgba(0,0,0,.06);
+    z-index: 99;
+  }
+  .btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 9px 20px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    border: none;
+    transition: all .15s;
+  }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-primary:hover { background: #1D55D4; }
+  .btn-secondary {
+    background: var(--white);
+    color: var(--gray-700);
+    border: 1.5px solid var(--gray-300);
+  }
+  .btn-secondary:hover { background: var(--gray-50); }
+  .footer-status {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--gray-500);
+  }
+  .footer-status span { color: var(--navy); font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .col-span-2 { grid-column: span 1; }
+  }
+
+</style>
+<style data-page="criteria">
+/* === CRITERIA PAGE === */
+
+  :root {
+    --navy:        #1B2A4A;
+    --blue:        #2563EB;
+    --blue-light:  #EFF4FF;
+    --blue-mid:    #BFCFEF;
+    --gray-50:     #F8F9FB;
+    --gray-100:    #EEF0F4;
+    --gray-300:    #C9CDD8;
+    --gray-500:    #6B7280;
+    --gray-700:    #374151;
+    --white:       #FFFFFF;
+    --green:       #059669;
+    --green-light: #ECFDF5;
+    --green-mid:   #A7F3D0;
+    --amber:       #D97706;
+    --amber-light: #FFFBEB;
+    --red:         #DC2626;
+    --red-light:   #FEF2F2;
+    --purple:      #7C3AED;
+    --purple-light:#F5F3FF;
+    --radius:      6px;
+    --shadow-sm:   0 1px 3px rgba(0,0,0,.08);
+    --shadow-md:   0 4px 14px rgba(0,0,0,.10);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-700);
+    min-height: 100vh;
+  }
+
+  /* ── Topbar (matches intake) ── */
+  .topbar {
+    background: var(--navy);
+    color: var(--white);
+    height: 52px;
+    display: flex;
+    align-items: center;
+    padding: 0 28px;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-logo { font-weight: 700; font-size: 15px; letter-spacing: .5px; }
+  .topbar-logo span { color: #7BA7F7; }
+  .topbar-sep { width: 1px; height: 20px; background: rgba(255,255,255,.2); }
+  .topbar-breadcrumb { font-size: 13px; color: rgba(255,255,255,.65); display: flex; align-items: center; gap: 6px; }
+  .topbar-breadcrumb b { color: rgba(255,255,255,.95); font-weight: 500; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: #3B5A9A; font-size: 12px; font-weight: 600; color: #fff; display: flex; align-items: center; justify-content: center; }
+
+  /* ── Progress rail ── */
+  .progress-rail { background: var(--white); border-bottom: 1px solid var(--gray-100); padding: 0 28px; display: flex; align-items: center; height: 48px; }
+  .rail-step { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--gray-300); padding-right: 20px; }
+  .rail-step.active { color: var(--blue); }
+  .rail-step.done   { color: var(--green); }
+  .rail-step-num { width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .rail-step.active .rail-step-num { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .rail-step.done .rail-step-num   { background: var(--green); color: #fff; border-color: var(--green); }
+  .rail-arrow { color: var(--gray-300); font-size: 13px; padding-right: 20px; flex-shrink: 0; }
+
+  /* ── Two-column layout ── */
+  .page-wrap {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 0;
+    min-height: calc(100vh - 100px);
+  }
+
+  /* ── Left sidebar: context panel ── */
+  .sidebar {
+    background: var(--white);
+    border-right: 1px solid var(--gray-100);
+    padding: 24px 20px;
+    position: sticky;
+    top: 100px;
+    height: calc(100vh - 100px);
+    overflow-y: auto;
+  }
+  .sidebar-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--gray-500);
+    margin-bottom: 12px;
+  }
+  .context-chip {
+    background: var(--blue-light);
+    border: 1px solid var(--blue-mid);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .context-chip-label { font-size: 10.5px; color: var(--blue); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+  .context-chip-value { font-size: 13px; font-weight: 600; color: var(--navy); margin-top: 2px; }
+  .context-chip-sub   { font-size: 11.5px; color: var(--gray-500); margin-top: 1px; font-family: 'JetBrains Mono', monospace; }
+
+  .sidebar-divider { border: none; border-top: 1px solid var(--gray-100); margin: 18px 0; }
+
+  .score-ring-wrap { display: flex; flex-direction: column; align-items: center; padding: 8px 0 16px; }
+  .score-ring {
+    width: 90px; height: 90px;
+    position: relative;
+    margin-bottom: 10px;
+  }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .score-ring-pct { font-size: 22px; font-weight: 700; color: var(--navy); line-height: 1; }
+  .score-ring-sub { font-size: 10px; color: var(--gray-500); font-weight: 500; }
+  .score-ring-label { font-size: 12px; font-weight: 600; color: var(--gray-700); text-align: center; }
+  .score-ring-desc  { font-size: 11.5px; color: var(--gray-500); text-align: center; margin-top: 3px; }
+
+  .criteria-nav { margin-top: 4px; }
+  .criteria-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: var(--radius);
+    font-size: 12.5px;
+    cursor: pointer;
+    color: var(--gray-700);
+    transition: background .12s;
+    text-decoration: none;
+  }
+  .criteria-nav-item:hover { background: var(--gray-50); }
+  .criteria-nav-item.met   { color: var(--green); }
+  .criteria-nav-item.unmet { color: var(--red); }
+  .criteria-nav-item.warn  { color: var(--amber); }
+  .nav-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  /* ── Main content ── */
+  .main {
+    padding: 28px 32px 100px;
+    max-width: 760px;
+  }
+
+  .page-header { margin-bottom: 6px; }
+  .page-header h1 { font-size: 21px; font-weight: 700; color: var(--navy); letter-spacing: -.3px; }
+  .page-header p { font-size: 13.5px; color: var(--gray-500); margin-top: 4px; line-height: 1.5; }
+
+  /* ── Audience toggle ── */
+  .audience-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0 24px;
+    background: var(--white);
+    border: 1px solid var(--gray-100);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    box-shadow: var(--shadow-sm);
+  }
+  .audience-label { font-size: 12px; font-weight: 600; color: var(--gray-500); margin-right: 4px; white-space: nowrap; }
+  .aud-btn {
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 4px;
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    background: none;
+    color: var(--gray-500);
+    transition: all .15s;
+    font-family: 'Inter', sans-serif;
+  }
+  .aud-btn:hover { background: var(--gray-50); }
+  .aud-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .aud-note { margin-left: auto; font-size: 11.5px; color: var(--gray-500); font-style: italic; }
+
+  /* ── Criteria card ── */
+  .crit-card {
+    background: var(--white);
+    border: 1.5px solid var(--gray-100);
+    border-radius: 8px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    transition: box-shadow .15s;
+  }
+  .crit-card:hover { box-shadow: var(--shadow-md); }
+  .crit-card.met   { border-left: 4px solid var(--green); }
+  .crit-card.unmet { border-left: 4px solid var(--red); }
+  .crit-card.warn  { border-left: 4px solid var(--amber); }
+  .crit-card.info  { border-left: 4px solid var(--blue); }
+
+  .crit-header {
+    padding: 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .crit-status-icon {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .met  .crit-status-icon { background: var(--green-light); }
+  .unmet .crit-status-icon { background: var(--red-light); }
+  .warn  .crit-status-icon { background: var(--amber-light); }
+  .info  .crit-status-icon { background: var(--blue-light); }
+
+  .crit-title-block { flex: 1; }
+  .crit-eyebrow {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    margin-bottom: 3px;
+  }
+  .met  .crit-eyebrow { color: var(--green); }
+  .unmet .crit-eyebrow { color: var(--red); }
+  .warn  .crit-eyebrow { color: var(--amber); }
+  .info  .crit-eyebrow { color: var(--blue); }
+
+  .crit-title { font-size: 14.5px; font-weight: 600; color: var(--navy); line-height: 1.3; }
+  .crit-summary { font-size: 13px; color: var(--gray-500); margin-top: 4px; line-height: 1.5; }
+
+  .crit-chevron {
+    color: var(--gray-300);
+    font-size: 16px;
+    flex-shrink: 0;
+    transition: transform .2s;
+    margin-top: 4px;
+  }
+  .crit-card.open .crit-chevron { transform: rotate(90deg); }
+
+  /* ── Expanded body ── */
+  .crit-body {
+    display: none;
+    border-top: 1px solid var(--gray-100);
+    padding: 0;
+  }
+  .crit-card.open .crit-body { display: block; }
+
+  .crit-body-inner { padding: 16px; }
+
+  /* Side-by-side original vs plain */
+  .translation-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .translation-col { }
+  .translation-col-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--gray-500);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .translation-col-label.plain-label { color: var(--blue); }
+  .original-text {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-100);
+    border-radius: var(--radius);
+    padding: 12px;
+    font-size: 12px;
+    color: var(--gray-500);
+    line-height: 1.6;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .plain-text {
+    background: var(--blue-light);
+    border: 1px solid var(--blue-mid);
+    border-radius: var(--radius);
+    padding: 12px;
+    font-size: 13px;
+    color: var(--navy);
+    line-height: 1.6;
+    font-weight: 500;
+  }
+  /* Patient mode: swap plain text bg */
+  .page-criteria.patient-mode .plain-text {
+    background: var(--green-light);
+    border-color: var(--green-mid);
+  }
+
+  /* What this means row */
+  .what-row {
+    background: var(--gray-50);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .what-row-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .7px;
+    color: var(--gray-500);
+    margin-bottom: 5px;
+  }
+  .what-row-content { font-size: 13px; color: var(--gray-700); line-height: 1.55; }
+
+  /* Action items */
+  .action-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .action-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13px;
+    color: var(--gray-700);
+    line-height: 1.4;
+  }
+  .action-item-icon {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .action-item-icon.check { background: var(--green-light); color: var(--green); }
+  .action-item-icon.flag  { background: var(--amber-light); color: var(--amber); }
+  .action-item-icon.doc   { background: var(--blue-light);  color: var(--blue); }
+
+  /* Source citation */
+  .source-cite {
+    font-size: 11px;
+    color: var(--gray-500);
+    border-top: 1px solid var(--gray-100);
+    padding-top: 10px;
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .source-cite a { color: var(--blue); text-decoration: none; }
+  .source-cite a:hover { text-decoration: underline; }
+
+  /* Section headers */
+  .section-header {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--gray-500);
+    margin: 24px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-header::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--gray-100);
+  }
+
+  /* Overall readiness banner */
+  .readiness-banner {
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .readiness-banner.likely   { background: var(--green-light); border: 1.5px solid var(--green-mid); }
+  .readiness-banner.partial  { background: var(--amber-light); border: 1.5px solid #FDE68A; }
+  .readiness-banner.unlikely { background: var(--red-light);   border: 1.5px solid #FECACA; }
+  .readiness-icon { font-size: 28px; flex-shrink: 0; }
+  .readiness-text h3 { font-size: 15px; font-weight: 700; color: var(--navy); }
+  .readiness-text p  { font-size: 13px; color: var(--gray-700); margin-top: 3px; line-height: 1.5; }
+  .readiness-pct {
+    margin-left: auto;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .readiness-pct-num { font-size: 28px; font-weight: 700; color: var(--navy); line-height: 1; }
+  .readiness-pct-label { font-size: 11px; color: var(--gray-500); }
+
+  /* Footer bar */
+  .footer-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--white);
+    border-top: 1px solid var(--gray-100);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 -2px 8px rgba(0,0,0,.06);
+    z-index: 99;
+  }
+  .btn { font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; padding: 9px 20px; border-radius: var(--radius); cursor: pointer; border: none; transition: all .15s; }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-primary:hover { background: #1D55D4; }
+  .btn-secondary { background: var(--white); color: var(--gray-700); border: 1.5px solid var(--gray-300); }
+  .btn-secondary:hover { background: var(--gray-50); }
+  .footer-status { margin-left: auto; font-size: 12px; color: var(--gray-500); }
+  .footer-status span { color: var(--navy); font-weight: 600; }
+
+  /* Patient mode overrides */
+  .page-criteria.patient-mode .original-text { display: none; }
+  .page-criteria.patient-mode .translation-pair { grid-template-columns: 1fr; }
+  .page-criteria.patient-mode .translation-col-label.original-label { display: none; }
+
+  @media (max-width: 768px) {
+    .page-wrap { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .main { padding: 20px 16px 100px; }
+    .translation-pair { grid-template-columns: 1fr; }
+  }
+
+</style>
+<style data-page="documentation">
+/* === DOCUMENTATION PAGE === */
+
+  :root {
+    --navy:        #1B2A4A;
+    --blue:        #2563EB;
+    --blue-light:  #EFF4FF;
+    --blue-mid:    #BFCFEF;
+    --gray-50:     #F8F9FB;
+    --gray-100:    #EEF0F4;
+    --gray-300:    #C9CDD8;
+    --gray-500:    #6B7280;
+    --gray-700:    #374151;
+    --white:       #FFFFFF;
+    --green:       #059669;
+    --green-light: #ECFDF5;
+    --green-mid:   #A7F3D0;
+    --amber:       #D97706;
+    --amber-light: #FFFBEB;
+    --red:         #DC2626;
+    --red-light:   #FEF2F2;
+    --purple:      #7C3AED;
+    --purple-light:#F5F3FF;
+    --radius:      6px;
+    --shadow-sm:   0 1px 3px rgba(0,0,0,.08);
+    --shadow-md:   0 4px 14px rgba(0,0,0,.10);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--gray-50); color: var(--gray-700); min-height: 100vh; }
+
+  /* ── Topbar ── */
+  .topbar { background: var(--navy); color: var(--white); height: 52px; display: flex; align-items: center; padding: 0 28px; gap: 12px; position: sticky; top: 0; z-index: 100; }
+  .topbar-logo { font-weight: 700; font-size: 15px; letter-spacing: .5px; }
+  .topbar-logo span { color: #7BA7F7; }
+  .topbar-sep { width: 1px; height: 20px; background: rgba(255,255,255,.2); }
+  .topbar-breadcrumb { font-size: 13px; color: rgba(255,255,255,.65); display: flex; align-items: center; gap: 6px; }
+  .topbar-breadcrumb b { color: rgba(255,255,255,.95); font-weight: 500; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: #3B5A9A; font-size: 12px; font-weight: 600; color: #fff; display: flex; align-items: center; justify-content: center; }
+
+  /* ── Progress rail ── */
+  .progress-rail { background: var(--white); border-bottom: 1px solid var(--gray-100); padding: 0 28px; display: flex; align-items: center; height: 48px; }
+  .rail-step { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--gray-300); padding-right: 20px; }
+  .rail-step.active { color: var(--blue); }
+  .rail-step.done   { color: var(--green); }
+  .rail-step-num { width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .rail-step.active .rail-step-num { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .rail-step.done .rail-step-num { background: var(--green); color: #fff; border-color: var(--green); }
+  .rail-arrow { color: var(--gray-300); font-size: 13px; padding-right: 20px; flex-shrink: 0; }
+
+  /* ── Layout ── */
+  .page-wrap { display: grid; grid-template-columns: 1fr 380px; gap: 0; min-height: calc(100vh - 100px); align-items: start; }
+
+  /* ── Main left ── */
+  .main { padding: 28px 28px 100px; }
+  .page-header { margin-bottom: 20px; }
+  .page-header h1 { font-size: 21px; font-weight: 700; color: var(--navy); letter-spacing: -.3px; }
+  .page-header p { font-size: 13.5px; color: var(--gray-500); margin-top: 4px; line-height: 1.5; }
+
+  /* ── Upload zone ── */
+  .upload-tabs { display: flex; gap: 0; margin-bottom: 16px; background: var(--white); border: 1px solid var(--gray-100); border-radius: var(--radius); padding: 4px; width: fit-content; }
+  .upload-tab { font-size: 12.5px; font-weight: 500; padding: 6px 14px; border-radius: 4px; border: none; background: none; cursor: pointer; color: var(--gray-500); font-family: 'Inter', sans-serif; transition: all .15s; }
+  .upload-tab.active { background: var(--navy); color: #fff; }
+
+  .drop-zone {
+    border: 2px dashed var(--blue-mid);
+    border-radius: 8px;
+    background: var(--blue-light);
+    padding: 32px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.dragover { border-color: var(--blue); background: #E5EDFF; }
+  .drop-zone-icon { font-size: 32px; margin-bottom: 10px; }
+  .drop-zone h3 { font-size: 14px; font-weight: 600; color: var(--navy); margin-bottom: 4px; }
+  .drop-zone p { font-size: 12.5px; color: var(--gray-500); line-height: 1.5; }
+  .drop-zone .browse-link { color: var(--blue); font-weight: 600; cursor: pointer; }
+  .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .file-types { display: flex; gap: 6px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+  .file-type-chip { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 4px; background: var(--white); border: 1px solid var(--blue-mid); color: var(--blue); font-family: 'JetBrains Mono', monospace; }
+
+  /* ── Document list ── */
+  .doc-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .doc-card {
+    background: var(--white);
+    border: 1.5px solid var(--gray-100);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow .15s;
+  }
+  .doc-card:hover { box-shadow: var(--shadow-md); }
+
+  .doc-card-header {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .doc-type-icon {
+    width: 36px; height: 36px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .doc-type-icon.progress   { background: var(--blue-light); }
+  .doc-type-icon.lab        { background: var(--purple-light); }
+  .doc-type-icon.discharge  { background: var(--amber-light); }
+  .doc-type-icon.medication { background: var(--green-light); }
+
+  .doc-meta { flex: 1; min-width: 0; }
+  .doc-name { font-size: 13.5px; font-weight: 600; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .doc-sub  { font-size: 11.5px; color: var(--gray-500); margin-top: 2px; display: flex; gap: 8px; align-items: center; }
+  .doc-date { font-family: 'JetBrains Mono', monospace; }
+
+  .doc-status {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 99px;
+    flex-shrink: 0;
+  }
+  .doc-status.extracting { background: var(--blue-light);   color: var(--blue);  }
+  .doc-status.done       { background: var(--green-light);  color: var(--green); }
+  .doc-status.review     { background: var(--amber-light);  color: var(--amber); }
+  .doc-status.failed     { background: var(--red-light);    color: var(--red);   }
+
+  .doc-expand-btn { background: none; border: none; cursor: pointer; color: var(--gray-300); font-size: 16px; padding: 4px; transition: transform .2s; flex-shrink: 0; }
+  .doc-card.open .doc-expand-btn { transform: rotate(90deg); }
+
+  /* Extraction panel */
+  .doc-extraction {
+    display: none;
+    border-top: 1px solid var(--gray-100);
+    padding: 14px;
+    background: var(--gray-50);
+  }
+  .doc-card.open .doc-extraction { display: block; }
+
+  .extraction-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--gray-500);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .extracted-fields { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .extracted-field {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: var(--white);
+    border: 1px solid var(--gray-100);
+    border-radius: var(--radius);
+    padding: 9px 11px;
+  }
+  .ef-icon { font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+  .ef-body { flex: 1; }
+  .ef-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--gray-500); }
+  .ef-value { font-size: 13px; color: var(--navy); font-weight: 500; margin-top: 2px; line-height: 1.4; }
+  .ef-confidence {
+    font-size: 10.5px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--gray-500);
+    margin-top: 2px;
+  }
+  .ef-confidence.high   { color: var(--green); }
+  .ef-confidence.medium { color: var(--amber); }
+  .ef-confidence.low    { color: var(--red); }
+
+  .ef-mapping {
+    margin-left: auto;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .ef-mapping.mapped   { background: var(--green-light); color: var(--green); }
+  .ef-mapping.partial  { background: var(--amber-light); color: var(--amber); }
+  .ef-mapping.unmapped { background: var(--gray-100);    color: var(--gray-500); }
+
+  .doc-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .doc-action-btn {
+    font-size: 12px; font-weight: 600;
+    padding: 6px 12px;
+    border-radius: var(--radius);
+    border: 1.5px solid var(--gray-300);
+    background: var(--white);
+    cursor: pointer;
+    color: var(--gray-700);
+    font-family: 'Inter', sans-serif;
+    transition: all .15s;
+  }
+  .doc-action-btn:hover { background: var(--gray-50); }
+  .doc-action-btn.danger { border-color: #FECACA; color: var(--red); }
+  .doc-action-btn.danger:hover { background: var(--red-light); }
+
+  /* Loading shimmer */
+  .shimmer {
+    background: linear-gradient(90deg, var(--gray-100) 25%, var(--gray-50) 50%, var(--gray-100) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 4px;
+    height: 14px;
+    margin-bottom: 6px;
+  }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  /* ── Right panel: PA requirement mapping ── */
+  .mapping-panel {
+    background: var(--white);
+    border-left: 1px solid var(--gray-100);
+    padding: 24px 20px 100px;
+    position: sticky;
+    top: 100px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 4px;
+  }
+  .panel-sub {
+    font-size: 12px;
+    color: var(--gray-500);
+    margin-bottom: 18px;
+    line-height: 1.4;
+  }
+
+  .req-card {
+    border: 1.5px solid var(--gray-100);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+  .req-card.satisfied { border-color: var(--green-mid); }
+  .req-card.partial   { border-color: #FDE68A; }
+  .req-card.missing   { border-color: #FECACA; }
+
+  .req-card-header {
+    padding: 10px 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .req-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+  .satisfied .req-dot { background: var(--green); }
+  .partial   .req-dot { background: var(--amber); }
+  .missing   .req-dot { background: var(--red); }
+
+  .req-title { font-size: 12.5px; font-weight: 600; color: var(--navy); line-height: 1.3; flex: 1; }
+  .req-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 99px;
+    flex-shrink: 0;
+  }
+  .satisfied .req-badge { background: var(--green-light); color: var(--green); }
+  .partial   .req-badge { background: var(--amber-light); color: var(--amber); }
+  .missing   .req-badge { background: var(--red-light);   color: var(--red); }
+
+  .req-evidence {
+    padding: 0 12px 10px 30px;
+  }
+  .req-evidence-item {
+    font-size: 11.5px;
+    color: var(--gray-500);
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    margin-bottom: 4px;
+    line-height: 1.4;
+  }
+  .req-evidence-item .src { color: var(--blue); font-weight: 600; cursor: pointer; }
+  .req-evidence-item .src:hover { text-decoration: underline; }
+  .req-missing-note {
+    font-size: 11.5px;
+    color: var(--red);
+    padding: 6px 10px;
+    background: var(--red-light);
+    border-radius: 4px;
+    margin: 4px 12px 10px 30px;
+    line-height: 1.4;
+  }
+
+  .panel-divider { border: none; border-top: 1px solid var(--gray-100); margin: 16px 0; }
+
+  .coverage-summary {
+    background: var(--gray-50);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .coverage-pct { font-size: 26px; font-weight: 700; color: var(--navy); flex-shrink: 0; }
+  .coverage-text p { font-size: 12px; color: var(--gray-500); line-height: 1.4; }
+  .coverage-text strong { display: block; font-size: 13px; color: var(--navy); margin-bottom: 2px; }
+
+  /* Progress bar in panel */
+  .mini-bar { height: 6px; background: var(--gray-100); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .mini-bar-fill { height: 100%; border-radius: 99px; background: var(--amber); transition: width .5s ease; }
+  .mini-bar-fill.full { background: var(--green); }
+
+  /* Footer */
+  .footer-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--white); border-top: 1px solid var(--gray-100); padding: 14px 28px; display: flex; align-items: center; gap: 12px; box-shadow: 0 -2px 8px rgba(0,0,0,.06); z-index: 99; }
+  .btn { font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; padding: 9px 20px; border-radius: var(--radius); cursor: pointer; border: none; transition: all .15s; }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-primary:hover { background: #1D55D4; }
+  .btn-primary:disabled { background: var(--gray-300); cursor: not-allowed; }
+  .btn-secondary { background: var(--white); color: var(--gray-700); border: 1.5px solid var(--gray-300); }
+  .btn-secondary:hover { background: var(--gray-50); }
+  .footer-status { margin-left: auto; font-size: 12px; color: var(--gray-500); }
+  .footer-status span { color: var(--navy); font-weight: 600; }
+
+  /* Extraction animation */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--blue-mid); border-top-color: var(--blue); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 4px; }
+
+  .section-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-500); margin: 20px 0 10px; }
+
+  @media (max-width: 900px) {
+    .page-wrap { grid-template-columns: 1fr; }
+    .mapping-panel { position: static; border-left: none; border-top: 1px solid var(--gray-100); }
+  }
+
+</style>
+<style data-page="review">
+/* === REVIEW PAGE === */
+
+  :root {
+    --navy:        #1B2A4A;
+    --blue:        #2563EB;
+    --blue-light:  #EFF4FF;
+    --blue-mid:    #BFCFEF;
+    --gray-50:     #F8F9FB;
+    --gray-100:    #EEF0F4;
+    --gray-300:    #C9CDD8;
+    --gray-500:    #6B7280;
+    --gray-700:    #374151;
+    --white:       #FFFFFF;
+    --green:       #059669;
+    --green-light: #ECFDF5;
+    --green-mid:   #A7F3D0;
+    --amber:       #D97706;
+    --amber-light: #FFFBEB;
+    --red:         #DC2626;
+    --red-light:   #FEF2F2;
+    --purple:      #7C3AED;
+    --purple-light:#F5F3FF;
+    --purple-mid:  #DDD6FE;
+    --teal:        #0D9488;
+    --teal-light:  #F0FDFA;
+    --teal-mid:    #99F6E4;
+    --radius:      6px;
+    --shadow-sm:   0 1px 3px rgba(0,0,0,.08);
+    --shadow-md:   0 4px 14px rgba(0,0,0,.10);
+    --shadow-lg:   0 8px 28px rgba(0,0,0,.13);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--gray-50); color: var(--gray-700); min-height: 100vh; }
+
+  /* ── Topbar ── */
+  .topbar { background: var(--navy); height: 52px; display: flex; align-items: center; padding: 0 28px; gap: 12px; position: sticky; top: 0; z-index: 100; }
+  .topbar-logo { font-weight: 700; font-size: 15px; letter-spacing: .5px; color: #fff; }
+  .topbar-logo span { color: #7BA7F7; }
+  .topbar-sep { width: 1px; height: 20px; background: rgba(255,255,255,.2); }
+  .topbar-bc { font-size: 13px; color: rgba(255,255,255,.6); display: flex; align-items: center; gap: 6px; }
+  .topbar-bc b { color: rgba(255,255,255,.95); font-weight: 500; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: #3B5A9A; font-size: 12px; font-weight: 600; color: #fff; display: flex; align-items: center; justify-content: center; }
+
+  /* ── Progress rail ── */
+  .progress-rail { background: var(--white); border-bottom: 1px solid var(--gray-100); padding: 0 28px; display: flex; align-items: center; height: 48px; }
+  .rail-step { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--gray-300); padding-right: 20px; }
+  .rail-step.active { color: var(--blue); }
+  .rail-step.done   { color: var(--green); }
+  .rail-step-num { width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .rail-step.active .rail-step-num { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .rail-step.done .rail-step-num   { background: var(--green); color: #fff; border-color: var(--green); }
+  .rail-arrow { color: var(--gray-300); font-size: 13px; padding-right: 20px; flex-shrink: 0; }
+
+  /* ── Page layout ── */
+  .page { max-width: 1100px; margin: 0 auto; padding: 28px 24px 120px; }
+  .page-header { margin-bottom: 24px; }
+  .page-header h1 { font-size: 22px; font-weight: 700; color: var(--navy); letter-spacing: -.3px; }
+  .page-header p { font-size: 13.5px; color: var(--gray-500); margin-top: 4px; }
+
+  /* ── Three-column hero ── */
+  .hero-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+
+  /* Approval probability card — signature element */
+  .prob-card {
+    background: var(--navy);
+    border-radius: 10px;
+    padding: 22px 22px 18px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    grid-column: span 1;
+  }
+  .prob-card::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    background: rgba(37,99,235,.25);
+  }
+  .prob-card-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,.55); margin-bottom: 12px; }
+  .prob-dial-wrap { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+  .prob-dial { position: relative; width: 80px; height: 80px; flex-shrink: 0; }
+  .prob-dial svg { transform: rotate(-90deg); }
+  .prob-dial-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .prob-pct { font-size: 22px; font-weight: 700; color: #fff; line-height: 1; }
+  .prob-pct-label { font-size: 9px; color: rgba(255,255,255,.55); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+  .prob-meta { flex: 1; }
+  .prob-verdict { font-size: 16px; font-weight: 700; color: #fff; line-height: 1.2; margin-bottom: 4px; }
+  .prob-sub { font-size: 12px; color: rgba(255,255,255,.65); line-height: 1.4; }
+
+  .prob-factors { border-top: 1px solid rgba(255,255,255,.12); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .prob-factor { display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,.75); }
+  .prob-factor-bar-wrap { flex: 1; height: 4px; background: rgba(255,255,255,.15); border-radius: 99px; overflow: hidden; }
+  .prob-factor-bar { height: 100%; border-radius: 99px; }
+  .prob-factor-val { font-size: 11px; color: rgba(255,255,255,.55); font-family: 'JetBrains Mono', monospace; min-width: 28px; text-align: right; }
+
+  /* Missing doc detector card */
+  .missing-card {
+    background: var(--white);
+    border: 1.5px solid var(--gray-100);
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .missing-card-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-500); margin-bottom: 12px; }
+  .missing-score { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .missing-icon { font-size: 28px; }
+  .missing-score-text h3 { font-size: 15px; font-weight: 700; color: var(--navy); }
+  .missing-score-text p { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+  .missing-items { display: flex; flex-direction: column; gap: 6px; }
+  .missing-item { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; padding: 7px 9px; border-radius: var(--radius); }
+  .missing-item.blocker { background: var(--red-light); color: var(--red); }
+  .missing-item.warning { background: var(--amber-light); color: var(--amber); }
+  .missing-item.ok      { background: var(--green-light); color: var(--green); }
+  .missing-item-icon { font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+  .missing-item-text { flex: 1; line-height: 1.4; }
+  .missing-item-text strong { display: block; font-weight: 600; }
+  .missing-item-text span { font-size: 11.5px; opacity: .8; }
+
+  /* Alternative recommendation card */
+  .alt-card {
+    background: var(--white);
+    border: 1.5px solid var(--gray-100);
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .alt-card-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-500); margin-bottom: 12px; }
+  .alt-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .alt-header-icon { font-size: 26px; }
+  .alt-header-text h3 { font-size: 14px; font-weight: 700; color: var(--navy); }
+  .alt-header-text p  { font-size: 12px; color: var(--gray-500); margin-top: 2px; line-height: 1.4; }
+  .alt-items { display: flex; flex-direction: column; gap: 7px; }
+  .alt-item {
+    border: 1.5px solid var(--gray-100);
+    border-radius: var(--radius);
+    padding: 9px 11px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .alt-item:hover { border-color: var(--blue-mid); background: var(--blue-light); }
+  .alt-item-top { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .alt-item-name { font-size: 13px; font-weight: 600; color: var(--navy); flex: 1; }
+  .alt-item-badge { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+  .alt-item-badge.easier  { background: var(--green-light); color: var(--green); }
+  .alt-item-badge.similar { background: var(--blue-light);  color: var(--blue); }
+  .alt-item-badge.biosim  { background: var(--purple-light); color: var(--purple); }
+  .alt-item-sub { font-size: 11.5px; color: var(--gray-500); line-height: 1.4; }
+
+  /* ── Section label ── */
+  .section-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-500); margin: 24px 0 12px; display: flex; align-items: center; gap: 8px; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--gray-100); }
+
+  /* ── Summary accordion ── */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 8px; }
+
+  .summary-card {
+    background: var(--white);
+    border: 1.5px solid var(--gray-100);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .summary-card.complete { border-left: 4px solid var(--green); }
+  .summary-card.warning  { border-left: 4px solid var(--amber); }
+
+  .summary-card-header { padding: 12px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .summary-card-header-icon { font-size: 16px; flex-shrink: 0; }
+  .summary-card-title { font-size: 13.5px; font-weight: 600; color: var(--navy); flex: 1; }
+  .summary-card-status { font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 99px; }
+  .complete .summary-card-status { background: var(--green-light); color: var(--green); }
+  .warning  .summary-card-status { background: var(--amber-light); color: var(--amber); }
+  .summary-card-chevron { color: var(--gray-300); font-size: 15px; transition: transform .2s; flex-shrink: 0; }
+  .summary-card.open .summary-card-chevron { transform: rotate(90deg); }
+
+  .summary-card-body { display: none; border-top: 1px solid var(--gray-100); padding: 12px 14px; background: var(--gray-50); }
+  .summary-card.open .summary-card-body { display: block; }
+
+  .summary-row { display: flex; gap: 8px; margin-bottom: 7px; font-size: 12.5px; line-height: 1.4; }
+  .summary-row:last-child { margin-bottom: 0; }
+  .summary-row-label { font-weight: 600; color: var(--gray-700); min-width: 130px; flex-shrink: 0; }
+  .summary-row-value { color: var(--navy); font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+
+  /* ── Criteria checklist ── */
+  .criteria-checklist { background: var(--white); border: 1.5px solid var(--gray-100); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 8px; }
+  .criteria-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--gray-100); }
+  .criteria-row:last-child { border-bottom: none; }
+  .criteria-status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .criteria-status-dot.met     { background: var(--green); }
+  .criteria-status-dot.partial { background: var(--amber); }
+  .criteria-status-dot.unmet   { background: var(--red); }
+  .criteria-name { font-size: 13px; font-weight: 500; color: var(--navy); flex: 1; }
+  .criteria-source { font-size: 11.5px; color: var(--gray-500); font-family: 'JetBrains Mono', monospace; }
+  .criteria-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; flex-shrink: 0; }
+  .criteria-badge.met     { background: var(--green-light); color: var(--green); }
+  .criteria-badge.partial { background: var(--amber-light); color: var(--amber); }
+  .criteria-badge.unmet   { background: var(--red-light);   color: var(--red); }
+
+  /* ── Documents table ── */
+  .doc-table { width: 100%; border-collapse: collapse; background: var(--white); border: 1.5px solid var(--gray-100); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); font-size: 12.5px; }
+  .doc-table th { background: var(--gray-50); padding: 9px 14px; text-align: left; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: var(--gray-500); border-bottom: 1px solid var(--gray-100); }
+  .doc-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); color: var(--gray-700); vertical-align: middle; }
+  .doc-table tr:last-child td { border-bottom: none; }
+  .doc-table tr:hover td { background: var(--gray-50); }
+  .doc-name-cell { font-weight: 500; color: var(--navy); }
+  .doc-type-pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+  .doc-type-pill.progress   { background: var(--blue-light);   color: var(--blue); }
+  .doc-type-pill.lab        { background: var(--purple-light);  color: var(--purple); }
+  .doc-type-pill.medication { background: var(--green-light);   color: var(--green); }
+  .doc-extract-count { color: var(--gray-500); font-family: 'JetBrains Mono', monospace; }
+
+  /* ── Attestation ── */
+  .attestation-box {
+    background: var(--white);
+    border: 1.5px solid var(--gray-100);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .attestation-title { font-size: 13.5px; font-weight: 600; color: var(--navy); margin-bottom: 8px; }
+  .attestation-text { font-size: 12.5px; color: var(--gray-500); line-height: 1.6; margin-bottom: 14px; }
+  .attestation-checks { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .attest-check { display: flex; align-items: flex-start; gap: 10px; }
+  .attest-check input[type="checkbox"] { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--blue); flex-shrink: 0; cursor: pointer; }
+  .attest-check label { font-size: 13px; color: var(--gray-700); line-height: 1.45; cursor: pointer; }
+  .sig-row { display: flex; gap: 14px; }
+  .sig-field { flex: 1; }
+  .sig-field label { font-size: 11.5px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: .6px; display: block; margin-bottom: 5px; }
+  .sig-field input { width: 100%; font-family: 'Inter', sans-serif; font-size: 13.5px; color: var(--gray-700); border: 1.5px solid var(--gray-300); border-radius: var(--radius); padding: 8px 11px; outline: none; transition: border-color .15s; }
+  .sig-field input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+
+  /* ── Delivery options ── */
+  .delivery-options { display: flex; gap: 10px; }
+  .delivery-opt {
+    flex: 1;
+    border: 1.5px solid var(--gray-300);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all .15s;
+    background: var(--white);
+  }
+  .delivery-opt:hover { border-color: var(--blue-mid); }
+  .delivery-opt.selected { border-color: var(--blue); background: var(--blue-light); }
+  .delivery-opt-icon { font-size: 20px; margin-bottom: 6px; }
+  .delivery-opt-name { font-size: 13px; font-weight: 600; color: var(--navy); }
+  .delivery-opt-sub  { font-size: 11.5px; color: var(--gray-500); margin-top: 2px; }
+  .delivery-opt.selected .delivery-opt-name { color: var(--blue); }
+
+  /* ── Urgency toggle ── */
+  .urgency-row { display: flex; gap: 10px; margin-bottom: 0; }
+  .urgency-opt { flex: 1; border: 1.5px solid var(--gray-300); border-radius: var(--radius); padding: 10px 12px; cursor: pointer; background: var(--white); transition: all .15s; text-align: center; }
+  .urgency-opt:hover { border-color: var(--blue-mid); }
+  .urgency-opt.selected { border-color: var(--blue); background: var(--blue-light); }
+  .urgency-opt-icon { font-size: 18px; margin-bottom: 4px; }
+  .urgency-opt-name { font-size: 12.5px; font-weight: 600; color: var(--navy); }
+  .urgency-opt-sub  { font-size: 11px; color: var(--gray-500); }
+  .urgency-opt.selected .urgency-opt-name { color: var(--blue); }
+
+  /* ── Footer ── */
+  .footer-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--white); border-top: 1px solid var(--gray-100); padding: 14px 28px; display: flex; align-items: center; gap: 12px; box-shadow: 0 -2px 8px rgba(0,0,0,.06); z-index: 99; }
+  .btn { font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; padding: 9px 20px; border-radius: var(--radius); cursor: pointer; border: none; transition: all .15s; }
+  .btn-secondary { background: var(--white); color: var(--gray-700); border: 1.5px solid var(--gray-300); }
+  .btn-secondary:hover { background: var(--gray-50); }
+  .btn-submit { background: var(--green); color: #fff; font-size: 14px; padding: 10px 28px; }
+  .btn-submit:hover { background: #047857; }
+  .btn-submit:disabled { background: var(--gray-300); cursor: not-allowed; }
+  .footer-warning { font-size: 12px; color: var(--amber); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .footer-ref { margin-left: auto; font-size: 12px; color: var(--gray-500); }
+  .footer-ref span { color: var(--navy); font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+
+  /* ── Submit confirmation modal ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--white); border-radius: 12px; padding: 32px; max-width: 440px; width: 90%; box-shadow: var(--shadow-lg); transform: translateY(12px); transition: transform .2s; text-align: center; }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-icon { font-size: 48px; margin-bottom: 14px; }
+  .modal h2 { font-size: 20px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+  .modal p { font-size: 13.5px; color: var(--gray-500); line-height: 1.6; margin-bottom: 6px; }
+  .modal-ref { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; color: var(--blue); background: var(--blue-light); padding: 6px 14px; border-radius: 4px; display: inline-block; margin: 10px 0 20px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: center; }
+
+  @media (max-width: 800px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .summary-grid { grid-template-columns: 1fr; }
+    .delivery-options { flex-direction: column; }
+  }
+
+</style>
+<style data-page="dashboard">
+/* === DASHBOARD PAGE === */
+
   :root {
     --navy:        #1B2A4A;
     --blue:        #2563EB;
@@ -246,23 +1809,1361 @@
     .two-col, .three-col { grid-template-columns: 1fr; }
     .kpi-strip.cols-4, .kpi-strip.cols-5 { grid-template-columns: repeat(2, 1fr); }
   }
+
 </style>
+
 </head>
 <body>
+
+<!-- ═══ PAGE: INTAKE ═══ -->
+<div class="spa-page" id="page-intake">
+<!-- Top bar -->
+<header class="topbar">
+  <span class="topbar-logo" onclick="navigate('dashboard')" style="cursor:pointer;">Auth<span>Flow</span></span>
+  <div class="topbar-sep"></div>
+  <div class="topbar-breadcrumb">
+    New Request &rsaquo; <b>Intake</b>
+  </div>
+  <div class="topbar-right">
+    <span style="font-size:12px;color:rgba(255,255,255,.6);">Ref #PA-2026-08841</span>
+    <div class="avatar">JD</div>
+  </div>
+</header>
+
+<!-- Step rail -->
+<nav class="progress-rail">
+  <div class="rail-step active">
+    <div class="rail-step-num">1</div> Intake
+  </div>
+  <div class="rail-arrow">›</div>
+  <div class="rail-step">
+    <div class="rail-step-num">2</div> Clinical Criteria
+  </div>
+  <div class="rail-arrow">›</div>
+  <div class="rail-step">
+    <div class="rail-step-num">3</div> Documentation
+  </div>
+  <div class="rail-arrow">›</div>
+  <div class="rail-step">
+    <div class="rail-step-num">4</div> Review &amp; Submit
+  </div>
+</nav>
+
+<main class="page">
+
+  <div class="page-header">
+    <h1>Prior Authorization Intake</h1>
+    <p>Enter request details below. Fields marked <span style="color:var(--blue);font-weight:600;">•</span> are required to assess PA necessity.</p>
+  </div>
+
+  <!-- Live PA likelihood bar -->
+  <div class="likelihood-bar">
+    <span class="likelihood-label">PA Likelihood</span>
+    <div class="likelihood-track">
+      <div class="likelihood-fill" id="likelihoodFill"></div>
+    </div>
+    <span class="likelihood-badge" id="likelihoodBadge">Awaiting input</span>
+    <div class="topbar-sep"></div>
+    <span class="likelihood-req" id="paRequired">PA Required: —</span>
+  </div>
+
+  <!-- 1. Drug -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-icon">💊</div>
+      <h2>Drug Prescribed</h2>
+      <span class="card-subtitle">Search by name, NDC, or brand</span>
+    </div>
+    <div class="card-body">
+      <div class="field">
+        <label>Medication <span class="req">•</span></label>
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="drugSearch" placeholder="e.g. Humira, adalimumab, 00074-3799..." autocomplete="off" />
+          <div class="search-dropdown" id="drugDropdown">
+            <div class="search-option" onclick="selectDrug('Adalimumab (Humira)', '00074-3799-26', 'TNF Blocker — Biologic', true)">
+              <span class="search-option-name">Adalimumab — Humira</span>
+              <span class="search-option-detail">NDC 00074-3799-26 · TNF Blocker · Biologic</span>
+            </div>
+            <div class="search-option" onclick="selectDrug('Semaglutide (Ozempic)', '00169-4174-12', 'GLP-1 Agonist', true)">
+              <span class="search-option-name">Semaglutide — Ozempic</span>
+              <span class="search-option-detail">NDC 00169-4174-12 · GLP-1 Agonist</span>
+            </div>
+            <div class="search-option" onclick="selectDrug('Apixaban (Eliquis)', '59148-0016-71', 'Factor Xa Inhibitor', true)">
+              <span class="search-option-name">Apixaban — Eliquis</span>
+              <span class="search-option-detail">NDC 59148-0016-71 · Factor Xa Inhibitor</span>
+            </div>
+            <div class="search-option" onclick="selectDrug('Atorvastatin (Lipitor)', '00071-0155-23', 'HMG-CoA Reductase Inhibitor', false)">
+              <span class="search-option-name">Atorvastatin — Lipitor</span>
+              <span class="search-option-detail">NDC 00071-0155-23 · HMG-CoA Reductase Inhibitor</span>
+            </div>
+            <div class="search-option" onclick="selectDrug('Dupilumab (Dupixent)', '54868-6339-00', 'IL-4/IL-13 Antagonist · Biologic', true)">
+              <span class="search-option-name">Dupilumab — Dupixent</span>
+              <span class="search-option-detail">NDC 54868-6339-00 · IL-4/IL-13 Antagonist · Biologic</span>
+            </div>
+          </div>
+        </div>
+        <div id="drugTag" style="display:none;">
+          <div class="drug-tag">
+            <span id="drugTagName"></span>
+            <button onclick="clearDrug()" title="Remove">✕</button>
+          </div>
+          <div class="pa-indicator" id="paIndicator"></div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:16px;">
+        <div class="field">
+          <label>Dose / Strength <span class="hint">(optional)</span></label>
+          <input type="text" placeholder="e.g. 40 mg/0.4 mL" />
+        </div>
+        <div class="field">
+          <label>Route <span class="hint">(optional)</span></label>
+          <select>
+            <option value="">Select route</option>
+            <option>Oral</option>
+            <option>Subcutaneous</option>
+            <option>Intravenous</option>
+            <option>Intramuscular</option>
+            <option>Topical</option>
+            <option>Inhaled</option>
+            <option>Ophthalmic</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Diagnosis -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-icon">🩺</div>
+      <h2>Diagnosis (ICD-10)</h2>
+      <span class="card-subtitle">Add primary + secondary codes</span>
+    </div>
+    <div class="card-body" id="icdBody">
+      <div class="icd-row" id="icdRow0">
+        <div class="field icd-code-field">
+          <label>Code <span class="req">•</span></label>
+          <input type="text" placeholder="M05.79" maxlength="10" style="font-family:'JetBrains Mono',monospace;" />
+        </div>
+        <div class="field icd-desc-field">
+          <label>Description</label>
+          <input type="text" placeholder="e.g. Rheumatoid arthritis with rheumatoid factor" />
+        </div>
+      </div>
+    </div>
+    <div style="padding: 0 20px 16px;">
+      <button class="add-icd" onclick="addIcdRow()">+ Add diagnosis</button>
+    </div>
+  </div>
+
+  <!-- 3. Prescriber -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-icon">👨‍⚕️</div>
+      <h2>Prescriber Information</h2>
+    </div>
+    <div class="card-body">
+      <div class="grid-2">
+        <div class="field">
+          <label>Prescriber Name <span class="req">•</span></label>
+          <input type="text" placeholder="Dr. First Last" />
+        </div>
+        <div class="field">
+          <label>NPI</label>
+          <input type="text" placeholder="1234567890" maxlength="10" style="font-family:'JetBrains Mono',monospace;" />
+        </div>
+        <div class="field">
+          <label>Specialty <span class="req">•</span></label>
+          <select id="specialtySelect" onchange="updateLikelihood()">
+            <option value="">Select specialty</option>
+            <option value="rheum">Rheumatology</option>
+            <option value="derm">Dermatology</option>
+            <option value="endo">Endocrinology</option>
+            <option value="onc">Oncology</option>
+            <option value="neuro">Neurology</option>
+            <option value="cardio">Cardiology</option>
+            <option value="gastro">Gastroenterology</option>
+            <option value="pulm">Pulmonology</option>
+            <option value="pcp">Primary Care</option>
+            <option value="psych">Psychiatry</option>
+            <option value="ophth">Ophthalmology</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Practice / Facility</label>
+          <input type="text" placeholder="Clinic or hospital name" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Patient Demographics -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-icon">👤</div>
+      <h2>Patient Demographics</h2>
+    </div>
+    <div class="card-body">
+      <div class="grid-3">
+        <div class="field">
+          <label>Date of Birth <span class="req">•</span></label>
+          <input type="date" id="dobInput" onchange="calcAge()" />
+        </div>
+        <div class="field">
+          <label>Age</label>
+          <input type="text" id="ageCalc" placeholder="Auto-calculated" readonly style="background:var(--gray-50);color:var(--gray-500);" />
+        </div>
+        <div class="field">
+          <label>Biological Sex <span class="req">•</span></label>
+          <div class="toggle-group">
+            <button class="toggle-btn" onclick="setSex(this,'M')">Male</button>
+            <button class="toggle-btn" onclick="setSex(this,'F')">Female</button>
+            <button class="toggle-btn" onclick="setSex(this,'O')">Other</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Member / Patient ID</label>
+          <input type="text" placeholder="Plan member ID" style="font-family:'JetBrains Mono',monospace;" />
+        </div>
+        <div class="field">
+          <label>Weight</label>
+          <input type="text" placeholder="kg or lbs" />
+        </div>
+        <div class="field">
+          <label>Height</label>
+          <input type="text" placeholder="cm or ft/in" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Plan Information -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-icon">🏥</div>
+      <h2>Plan Information</h2>
+      <span class="card-subtitle">Coming soon</span>
+    </div>
+    <div class="card-body">
+      <div class="blank-box">
+        <strong>Plan &amp; Formulary Details</strong>
+        Insurance plan lookup, formulary tier, step therapy requirements, and coverage rules will populate here.
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Medical History -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-icon">📋</div>
+      <h2>Medical History</h2>
+      <span class="card-subtitle">Coming soon</span>
+    </div>
+    <div class="card-body">
+      <div class="grid-2">
+        <div class="blank-box">
+          <strong>Prior Treatment History</strong>
+          Step therapy, prior medications tried, duration, outcomes, and contraindications.
+        </div>
+        <div class="blank-box">
+          <strong>Comorbidities &amp; Allergies</strong>
+          Active diagnoses, surgical history, documented allergies, and relevant intolerances.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Lab Values -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-icon">🔬</div>
+      <h2>Lab Values</h2>
+      <span class="card-subtitle">Entered by ordering practitioner</span>
+    </div>
+    <div class="card-body">
+      <div class="blank-box">
+        <strong>Laboratory &amp; Diagnostic Results</strong>
+        Relevant lab panels (e.g. HbA1c, LDL, RF/anti-CCP, eGFR) and imaging findings will be entered here by the practitioner prior to submission.
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Footer action bar -->
+<div class="footer-bar">
+  <button class="btn btn-secondary">Save Draft</button>
+  <button class="btn btn-primary" onclick="proceed()">Continue to Clinical Criteria →</button>
+  <span class="footer-status">Step <span>1 of 4</span> · Last saved <span>just now</span></span>
+</div>
+</div><!-- /page-intake -->
+
+<!-- ═══ PAGE: CRITERIA ═══ -->
+<div class="spa-page page-criteria" id="page-criteria">
+<header class="topbar">
+  <span class="topbar-logo" onclick="navigate('dashboard')" style="cursor:pointer;">Auth<span>Flow</span></span>
+  <div class="topbar-sep"></div>
+  <div class="topbar-breadcrumb">
+    New Request &rsaquo; <span onclick="navigate('intake')" style="cursor:pointer;text-decoration:underline;opacity:.8;">Intake</span> &rsaquo; <b>PA Criteria</b>
+  </div>
+  <div class="topbar-right">
+    <span style="font-size:12px;color:rgba(255,255,255,.6);">Ref #PA-2026-08841</span>
+    <div class="avatar">JD</div>
+  </div>
+</header>
+
+<nav class="progress-rail">
+  <div class="rail-step done" onclick="navigate('intake')" style="cursor:pointer;"><div class="rail-step-num">✓</div> Intake</div>
+  <div class="rail-arrow">›</div>
+  <div class="rail-step active"><div class="rail-step-num">2</div> PA Criteria</div>
+  <div class="rail-arrow">›</div>
+  <div class="rail-step"><div class="rail-step-num">3</div> Documentation</div>
+  <div class="rail-arrow">›</div>
+  <div class="rail-step"><div class="rail-step-num">4</div> Review &amp; Submit</div>
+</nav>
+
+<div class="page-wrap">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-label">Request Context</div>
+
+    <div class="context-chip">
+      <div class="context-chip-label">Drug</div>
+      <div class="context-chip-value">Adalimumab (Humira)</div>
+      <div class="context-chip-sub">NDC 00074-3799-26 · 40 mg SQ</div>
+    </div>
+
+    <div class="context-chip">
+      <div class="context-chip-label">Diagnosis</div>
+      <div class="context-chip-value">Rheumatoid Arthritis</div>
+      <div class="context-chip-sub">ICD-10 M05.79</div>
+    </div>
+
+    <div class="context-chip">
+      <div class="context-chip-label">Prescriber</div>
+      <div class="context-chip-value">Dr. Sarah Chen</div>
+      <div class="context-chip-sub">Rheumatology · NPI 1234567890</div>
+    </div>
+
+    <div class="context-chip">
+      <div class="context-chip-label">Patient</div>
+      <div class="context-chip-value">Female, 52 yrs</div>
+      <div class="context-chip-sub">Member #BCB-882-4410</div>
+    </div>
+
+    <hr class="sidebar-divider" />
+
+    <!-- Approval readiness ring -->
+    <div class="score-ring-wrap">
+      <div class="score-ring">
+        <svg width="90" height="90" viewBox="0 0 90 90">
+          <circle cx="45" cy="45" r="36" fill="none" stroke="#EEF0F4" stroke-width="8"/>
+          <circle cx="45" cy="45" r="36" fill="none" stroke="#059669" stroke-width="8"
+            stroke-dasharray="226" stroke-dashoffset="56" stroke-linecap="round"/>
+        </svg>
+        <div class="score-ring-center">
+          <span class="score-ring-pct">75%</span>
+          <span class="score-ring-sub">met</span>
+        </div>
+      </div>
+      <div class="score-ring-label">Criteria Readiness</div>
+      <div class="score-ring-desc">3 of 4 criteria met or on track</div>
+    </div>
+
+    <hr class="sidebar-divider" />
+
+    <div class="sidebar-label">Jump to Criterion</div>
+    <nav class="criteria-nav">
+      <a class="criteria-nav-item met" href="#c1"><div class="nav-dot"></div> Diagnosis confirmed</a>
+      <a class="criteria-nav-item met" href="#c2"><div class="nav-dot"></div> Specialty match</a>
+      <a class="criteria-nav-item warn" href="#c3"><div class="nav-dot"></div> Step therapy</a>
+      <a class="criteria-nav-item unmet" href="#c4"><div class="nav-dot"></div> Lab documentation</a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <div class="page-header">
+      <h1>What the plan actually requires</h1>
+      <p>The criteria below are translated from <b>BlueCross Advantage PA Policy BIO-2024-17</b>. Toggle your view to see language suited to each role.</p>
+    </div>
+
+    <!-- Audience toggle -->
+    <div class="audience-bar">
+      <span class="audience-label">Viewing as:</span>
+      <button class="aud-btn active" onclick="setAudience(this,'clinical')">Clinical Staff</button>
+      <button class="aud-btn" onclick="setAudience(this,'specialist')">Auth Specialist</button>
+      <button class="aud-btn" onclick="setAudience(this,'patient')">Patient / Caregiver</button>
+      <span class="aud-note" id="audNote">Technical detail shown</span>
+    </div>
+
+    <!-- Overall readiness banner -->
+    <div class="readiness-banner partial">
+      <div class="readiness-icon">⚡</div>
+      <div class="readiness-text">
+        <h3>Almost there — one gap to close</h3>
+        <p>Three of four criteria are met or likely to pass. Missing lab documentation is the only blocker before this request can proceed.</p>
+      </div>
+      <div class="readiness-pct">
+        <div class="readiness-pct-num">75%</div>
+        <div class="readiness-pct-label">criteria met</div>
+      </div>
+    </div>
+
+    <!-- SECTION: Required criteria -->
+    <div class="section-header">Required criteria</div>
+
+    <!-- Card 1: Diagnosis confirmed ✓ -->
+    <div class="crit-card met" id="c1">
+      <div class="crit-header" onclick="toggleCard(this)">
+        <div class="crit-status-icon">✅</div>
+        <div class="crit-title-block">
+          <div class="crit-eyebrow">Met</div>
+          <div class="crit-title">Confirmed diagnosis of moderate-to-severe RA</div>
+          <div class="crit-summary">Patient's ICD-10 code and prescriber specialty support this criterion automatically.</div>
+        </div>
+        <div class="crit-chevron">›</div>
+      </div>
+      <div class="crit-body">
+        <div class="crit-body-inner">
+          <div class="translation-pair">
+            <div class="translation-col">
+              <div class="translation-col-label original-label">📄 Policy language</div>
+              <div class="original-text">"Member must have a confirmed diagnosis of moderate-to-severe rheumatoid arthritis (RA) as defined by ACR/EULAR 2010 criteria, with documented disease activity score (DAS28 &gt;3.2) or Clinical Disease Activity Index (CDAI &gt;10), as assessed by a board-certified rheumatologist or equivalent specialist."</div>
+            </div>
+            <div class="translation-col">
+              <div class="translation-col-label plain-label">💬 What this means</div>
+              <div class="plain-text">The patient must have moderate or severe rheumatoid arthritis, confirmed by a rheumatologist. The doctor needs to have measured how active the disease is using a standard scoring tool and found it above the threshold for "moderate."</div>
+            </div>
+          </div>
+          <div class="what-row">
+            <div class="what-row-label">Why it's met</div>
+            <div class="what-row-content">Diagnosis code M05.79 maps directly to seropositive RA. Prescriber specialty is Rheumatology. No additional documentation needed for this criterion.</div>
+          </div>
+          <div class="source-cite">
+            <span>📎</span> BlueCross Advantage Policy BIO-2024-17, §2.1 · Effective Jan 1, 2025
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: Specialty match ✓ -->
+    <div class="crit-card met" id="c2">
+      <div class="crit-header" onclick="toggleCard(this)">
+        <div class="crit-status-icon">✅</div>
+        <div class="crit-title-block">
+          <div class="crit-eyebrow">Met</div>
+          <div class="crit-title">Prescribed by or in consultation with a rheumatologist</div>
+          <div class="crit-summary">Dr. Chen's specialty on file satisfies the prescriber qualification requirement.</div>
+        </div>
+        <div class="crit-chevron">›</div>
+      </div>
+      <div class="crit-body">
+        <div class="crit-body-inner">
+          <div class="translation-pair">
+            <div class="translation-col">
+              <div class="translation-col-label original-label">📄 Policy language</div>
+              <div class="original-text">"Humira (adalimumab) must be prescribed by, or in documented consultation with, a rheumatologist, clinical immunologist, or other specialist with documented expertise in the treatment of inflammatory arthropathies, as verified through NPPES taxonomy codes 390200000X or 207RE0101X."</div>
+            </div>
+            <div class="translation-col">
+              <div class="translation-col-label plain-label">💬 What this means</div>
+              <div class="plain-text">This drug must come from a specialist in joint or immune conditions — not a general practitioner alone. The plan verifies this through the doctor's specialty code on file with the national provider database.</div>
+            </div>
+          </div>
+          <div class="what-row">
+            <div class="what-row-label">Why it's met</div>
+            <div class="what-row-content">NPI 1234567890 is registered under taxonomy 207RE0101X (Rheumatology). Automatically satisfied. No additional action needed.</div>
+          </div>
+          <div class="source-cite">
+            📎 BlueCross Advantage Policy BIO-2024-17, §2.3 · Effective Jan 1, 2025
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3: Step therapy ⚠ -->
+    <div class="crit-card warn open" id="c3">
+      <div class="crit-header" onclick="toggleCard(this)">
+        <div class="crit-status-icon">⚠️</div>
+        <div class="crit-title-block">
+          <div class="crit-eyebrow">Needs documentation</div>
+          <div class="crit-title">Patient tried at least two conventional DMARDs first</div>
+          <div class="crit-summary">Step therapy is required before biologics. The record needs to show what was tried, for how long, and why it didn't work.</div>
+        </div>
+        <div class="crit-chevron">›</div>
+      </div>
+      <div class="crit-body">
+        <div class="crit-body-inner">
+          <div class="translation-pair">
+            <div class="translation-col">
+              <div class="translation-col-label original-label">📄 Policy language</div>
+              <div class="original-text">"Prior to approval of a biologic DMARD, the member must have documented trials of at least two conventional synthetic DMARDs (csDMARDs), including methotrexate (unless contraindicated), each administered at an adequate dose for a minimum duration of 3 months, with documented inadequate response, intolerance, or contraindication."</div>
+            </div>
+            <div class="translation-col">
+              <div class="translation-col-label plain-label">💬 What this means</div>
+              <div class="plain-text">Before the plan will cover a biologic like Humira, the patient must have already tried at least two older, less expensive RA drugs — including methotrexate if they're able to take it. Each must have been tried for at least 3 months at a proper dose, and the records must explain why they stopped working or caused problems.</div>
+            </div>
+          </div>
+          <div class="what-row">
+            <div class="what-row-label">What's needed to satisfy this</div>
+            <div class="what-row-content">Chart notes or prescription history showing trial dates, doses, and documented reason for discontinuation (e.g. inadequate response, GI intolerance, hepatotoxicity). Both drugs must meet the 3-month minimum.</div>
+          </div>
+          <ul class="action-list">
+            <li class="action-item"><div class="action-item-icon doc">📄</div> Upload chart notes showing methotrexate trial (dose, duration, outcome)</li>
+            <li class="action-item"><div class="action-item-icon doc">📄</div> Upload chart notes for second csDMARD trial (e.g. hydroxychloroquine, sulfasalazine, leflunomide)</li>
+            <li class="action-item"><div class="action-item-icon flag">⚠</div> If methotrexate was contraindicated, document the clinical reason explicitly</li>
+          </ul>
+          <div class="source-cite">
+            📎 BlueCross Advantage Policy BIO-2024-17, §3.1–3.2 · Effective Jan 1, 2025
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 4: Lab documentation ✗ -->
+    <div class="crit-card unmet" id="c4">
+      <div class="crit-header" onclick="toggleCard(this)">
+        <div class="crit-status-icon">❌</div>
+        <div class="crit-title-block">
+          <div class="crit-eyebrow">Not yet met</div>
+          <div class="crit-title">Baseline labs: TB screening and hepatitis panel</div>
+          <div class="crit-summary">Required safety labs before starting a biologic. None have been submitted for this request yet.</div>
+        </div>
+        <div class="crit-chevron">›</div>
+      </div>
+      <div class="crit-body">
+        <div class="crit-body-inner">
+          <div class="translation-pair">
+            <div class="translation-col">
+              <div class="translation-col-label original-label">📄 Policy language</div>
+              <div class="original-text">"Prior to initiation of TNF inhibitor therapy, members must have documented negative tuberculosis screening (IGRA or PPD within 12 months) and hepatitis B surface antigen (HBsAg), hepatitis B core antibody (anti-HBc), and hepatitis C antibody (anti-HCV) testing. Positive or indeterminate results require infectious disease evaluation prior to authorization."</div>
+            </div>
+            <div class="translation-col">
+              <div class="translation-col-label plain-label">💬 What this means</div>
+              <div class="plain-text">Because Humira suppresses the immune system, the plan requires proof that the patient has been tested for tuberculosis and hepatitis B and C — and that results came back negative. These tests must be recent (within the last year). If any result was positive or unclear, a specialist needs to weigh in before the drug can be approved.</div>
+            </div>
+          </div>
+          <div class="what-row">
+            <div class="what-row-label">Exactly what's missing</div>
+            <div class="what-row-content">No lab results of any kind have been submitted for this request. All three panels are required: TB screening (IGRA preferred), Hepatitis B surface antigen + core antibody, and Hepatitis C antibody. Results must be dated within 12 months of the request date.</div>
+          </div>
+          <ul class="action-list">
+            <li class="action-item"><div class="action-item-icon flag">⚠</div> Order or retrieve IGRA (QuantiFERON) or PPD result — must be within 12 months</li>
+            <li class="action-item"><div class="action-item-icon flag">⚠</div> Submit HBsAg and anti-HBc (Hepatitis B panel)</li>
+            <li class="action-item"><div class="action-item-icon flag">⚠</div> Submit anti-HCV (Hepatitis C antibody)</li>
+            <li class="action-item"><div class="action-item-icon doc">📄</div> If any result is positive, include ID consult note before submitting</li>
+          </ul>
+          <div class="source-cite">
+            📎 BlueCross Advantage Policy BIO-2024-17, §4.1 · Effective Jan 1, 2025
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION: Plan-level notes -->
+    <div class="section-header">Plan-level notes</div>
+
+    <!-- Card 5: Quantity limit info -->
+    <div class="crit-card info" id="c5">
+      <div class="crit-header" onclick="toggleCard(this)">
+        <div class="crit-status-icon">ℹ️</div>
+        <div class="crit-title-block">
+          <div class="crit-eyebrow">Good to know</div>
+          <div class="crit-title">Approval covers 12 months, then requires renewal</div>
+          <div class="crit-summary">Initial approval is for one year. Continuation requires a separate renewal review with updated disease activity documentation.</div>
+        </div>
+        <div class="crit-chevron">›</div>
+      </div>
+      <div class="crit-body">
+        <div class="crit-body-inner">
+          <div class="translation-pair">
+            <div class="translation-col">
+              <div class="translation-col-label original-label">📄 Policy language</div>
+              <div class="original-text">"Initial authorization is approved for up to 12 months. Reauthorization requires documentation of continued clinical response, defined as improvement in DAS28 score ≥1.2 from baseline, or CDAI reduction of ≥50% from baseline, as documented by the treating rheumatologist."</div>
+            </div>
+            <div class="translation-col">
+              <div class="translation-col-label plain-label">💬 What this means</div>
+              <div class="plain-text">If approved, the authorization lasts one year. After that, the doctor will need to show that Humira is actually working — specifically that the patient's disease activity score has improved meaningfully since starting treatment. Plan ahead so renewal paperwork doesn't lapse.</div>
+            </div>
+          </div>
+          <ul class="action-list">
+            <li class="action-item"><div class="action-item-icon check">✓</div> Note the renewal date 60 days before expiration</li>
+            <li class="action-item"><div class="action-item-icon doc">📄</div> At renewal, document current DAS28 or CDAI score vs. baseline</li>
+          </ul>
+          <div class="source-cite">
+            📎 BlueCross Advantage Policy BIO-2024-17, §6.1 · Effective Jan 1, 2025
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Footer -->
+<div class="footer-bar">
+  <button class="btn btn-secondary" onclick="navigate('intake')">← Back to Intake</button>
+  <button class="btn btn-primary" onclick="navigate('documentation')">Continue to Documentation →</button>
+  <span class="footer-status">Step <span>2 of 4</span> · <span>1 blocker</span> remaining</span>
+</div>
+</div><!-- /page-criteria -->
+
+<!-- ═══ PAGE: DOCUMENTATION ═══ -->
+<div class="spa-page" id="page-documentation">
+<header class="topbar">
+  <span class="topbar-logo" onclick="navigate('dashboard')" style="cursor:pointer;">Auth<span>Flow</span></span>
+  <div class="topbar-sep"></div>
+  <div class="topbar-breadcrumb">
+    New Request &rsaquo; <span onclick="navigate('intake')" style="cursor:pointer;text-decoration:underline;opacity:.8;">Intake</span> &rsaquo; <span onclick="navigate('criteria')" style="cursor:pointer;text-decoration:underline;opacity:.8;">PA Criteria</span> &rsaquo; <b>Documentation</b>
+  </div>
+  <div class="topbar-right">
+    <span style="font-size:12px;color:rgba(255,255,255,.6);">Ref #PA-2026-08841</span>
+    <div class="avatar">JD</div>
+  </div>
+</header>
+
+<nav class="progress-rail">
+  <div class="rail-step done" onclick="navigate('intake')" style="cursor:pointer;"><div class="rail-step-num">✓</div> Intake</div>
+  <div class="rail-arrow">›</div>
+  <div class="rail-step done" onclick="navigate('criteria')" style="cursor:pointer;"><div class="rail-step-num">✓</div> PA Criteria</div>
+  <div class="rail-arrow">›</div>
+  <div class="rail-step active"><div class="rail-step-num">3</div> Documentation</div>
+  <div class="rail-arrow">›</div>
+  <div class="rail-step"><div class="rail-step-num">4</div> Review &amp; Submit</div>
+</nav>
+
+<div class="page-wrap">
+
+  <!-- LEFT: Upload + document list -->
+  <main class="main">
+    <div class="page-header">
+      <h1>Upload supporting documents</h1>
+      <p>Upload clinical records below. The system will extract relevant information and map it to each PA requirement automatically.</p>
+    </div>
+
+    <!-- Upload type tabs -->
+    <div class="upload-tabs">
+      <button class="upload-tab active" onclick="setTab(this)">All documents</button>
+      <button class="upload-tab" onclick="setTab(this)">Progress notes</button>
+      <button class="upload-tab" onclick="setTab(this)">Lab reports</button>
+      <button class="upload-tab" onclick="setTab(this)">Discharge summaries</button>
+      <button class="upload-tab" onclick="setTab(this)">Medication history</button>
+    </div>
+
+    <!-- Drop zone -->
+    <div class="drop-zone" id="dropZone">
+      <input type="file" multiple accept=".pdf,.doc,.docx,.txt,.png,.jpg" onchange="handleFiles(this.files)" />
+      <div class="drop-zone-icon">📂</div>
+      <h3>Drop files here or <span class="browse-link">browse to upload</span></h3>
+      <p>Accepts PDF, Word, scanned images, and text files.<br/>Documents are processed with OCR and extracted automatically.</p>
+      <div class="file-types">
+        <span class="file-type-chip">PDF</span>
+        <span class="file-type-chip">DOCX</span>
+        <span class="file-type-chip">TXT</span>
+        <span class="file-type-chip">JPG/PNG</span>
+        <span class="file-type-chip">HL7/FHIR</span>
+      </div>
+    </div>
+
+    <!-- Pre-loaded document list -->
+    <div class="section-label">Documents uploaded (3)</div>
+    <div class="doc-list" id="docList">
+
+      <!-- Doc 1: Progress note — extracted, done -->
+      <div class="doc-card open" id="doc1">
+        <div class="doc-card-header" onclick="toggleDoc('doc1')">
+          <div class="doc-type-icon progress">📝</div>
+          <div class="doc-meta">
+            <div class="doc-name">ProgressNote_Chen_2026-03-14.pdf</div>
+            <div class="doc-sub">
+              <span>Progress Note</span>·
+              <span class="doc-date">Mar 14, 2026</span>·
+              <span>2 pages · 148 KB</span>
+            </div>
+          </div>
+          <span class="doc-status done">✓ Extracted</span>
+          <button class="doc-expand-btn">›</button>
+        </div>
+        <div class="doc-extraction">
+          <div class="extraction-label">🔍 Extracted data — <span style="color:var(--green);font-weight:700;">8 fields mapped</span></div>
+          <div class="extracted-fields">
+
+            <div class="extracted-field">
+              <div class="ef-icon">🦴</div>
+              <div class="ef-body">
+                <div class="ef-label">Disease Activity Score</div>
+                <div class="ef-value">DAS28-CRP: 4.8 — moderate-to-high disease activity</div>
+                <div class="ef-confidence high">confidence 97%</div>
+              </div>
+              <div class="ef-mapping mapped">→ Criterion 1</div>
+            </div>
+
+            <div class="extracted-field">
+              <div class="ef-icon">💊</div>
+              <div class="ef-body">
+                <div class="ef-label">Prior DMARD — Methotrexate</div>
+                <div class="ef-value">MTX 20 mg/wk × 6 months (Sep 2025 – Mar 2026). Discontinued: inadequate response.</div>
+                <div class="ef-confidence high">confidence 99%</div>
+              </div>
+              <div class="ef-mapping mapped">→ Criterion 3</div>
+            </div>
+
+            <div class="extracted-field">
+              <div class="ef-icon">💊</div>
+              <div class="ef-body">
+                <div class="ef-label">Prior DMARD — Hydroxychloroquine</div>
+                <div class="ef-value">HCQ 400 mg/day × 4 months (May 2025 – Aug 2025). Discontinued: GI intolerance.</div>
+                <div class="ef-confidence high">confidence 96%</div>
+              </div>
+              <div class="ef-mapping mapped">→ Criterion 3</div>
+            </div>
+
+            <div class="extracted-field">
+              <div class="ef-icon">🧪</div>
+              <div class="ef-body">
+                <div class="ef-label">RF / Anti-CCP</div>
+                <div class="ef-value">RF positive (1:320); Anti-CCP 142 U/mL (ref &lt;20) — strongly seropositive</div>
+                <div class="ef-confidence high">confidence 98%</div>
+              </div>
+              <div class="ef-mapping mapped">→ Criterion 1</div>
+            </div>
+
+            <div class="extracted-field">
+              <div class="ef-icon">📅</div>
+              <div class="ef-body">
+                <div class="ef-label">Visit Date</div>
+                <div class="ef-value">March 14, 2026</div>
+                <div class="ef-confidence high">confidence 100%</div>
+              </div>
+              <div class="ef-mapping mapped">→ Recency check</div>
+            </div>
+
+          </div>
+          <div class="doc-actions">
+            <button class="doc-action-btn" onclick="alert('Document viewer would open here.')">View document</button>
+            <button class="doc-action-btn" onclick="alert('Re-extraction would run here.')">Re-extract</button>
+            <button class="doc-action-btn danger" onclick="removeDoc('doc1')">Remove</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Doc 2: Lab report — needs review -->
+      <div class="doc-card" id="doc2">
+        <div class="doc-card-header" onclick="toggleDoc('doc2')">
+          <div class="doc-type-icon lab">🔬</div>
+          <div class="doc-meta">
+            <div class="doc-name">LabResults_Quest_2026-02-28.pdf</div>
+            <div class="doc-sub">
+              <span>Lab Report</span>·
+              <span class="doc-date">Feb 28, 2026</span>·
+              <span>1 page · 84 KB</span>
+            </div>
+          </div>
+          <span class="doc-status review">⚠ Needs review</span>
+          <button class="doc-expand-btn">›</button>
+        </div>
+        <div class="doc-extraction">
+          <div class="extraction-label">🔍 Extracted data — <span style="color:var(--amber);font-weight:700;">2 fields extracted, 1 flagged</span></div>
+          <div class="extracted-fields">
+
+            <div class="extracted-field">
+              <div class="ef-icon">🦠</div>
+              <div class="ef-body">
+                <div class="ef-label">Hepatitis B Surface Antigen (HBsAg)</div>
+                <div class="ef-value">Non-reactive (Negative)</div>
+                <div class="ef-confidence high">confidence 99%</div>
+              </div>
+              <div class="ef-mapping mapped">→ Criterion 4</div>
+            </div>
+
+            <div class="extracted-field">
+              <div class="ef-icon">🦠</div>
+              <div class="ef-body">
+                <div class="ef-label">Hepatitis C Antibody (anti-HCV)</div>
+                <div class="ef-value">Non-reactive (Negative)</div>
+                <div class="ef-confidence high">confidence 99%</div>
+              </div>
+              <div class="ef-mapping mapped">→ Criterion 4</div>
+            </div>
+
+            <div class="extracted-field" style="border-color: #FDE68A;">
+              <div class="ef-icon">⚠️</div>
+              <div class="ef-body">
+                <div class="ef-label">TB Screening (IGRA / QuantiFERON)</div>
+                <div class="ef-value">Not found in this document. A PPD result from Jan 2025 was mentioned in a note but no lab value was extracted.</div>
+                <div class="ef-confidence medium">confidence 31% — manual review needed</div>
+              </div>
+              <div class="ef-mapping partial">→ Criterion 4 ⚠</div>
+            </div>
+
+          </div>
+          <div class="doc-actions">
+            <button class="doc-action-btn" onclick="alert('Document viewer would open here.')">View document</button>
+            <button class="doc-action-btn" style="background:var(--amber-light);border-color:#FDE68A;color:var(--amber);" onclick="alert('Manual entry panel would open here.')">Enter TB result manually</button>
+            <button class="doc-action-btn danger" onclick="removeDoc('doc2')">Remove</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Doc 3: Medication history — extracted -->
+      <div class="doc-card" id="doc3">
+        <div class="doc-card-header" onclick="toggleDoc('doc3')">
+          <div class="doc-type-icon medication">💊</div>
+          <div class="doc-meta">
+            <div class="doc-name">MedHistory_Export_Surescripts.txt</div>
+            <div class="doc-sub">
+              <span>Medication History</span>·
+              <span class="doc-date">Pulled Apr 2, 2026</span>·
+              <span>Surescripts · 3 KB</span>
+            </div>
+          </div>
+          <span class="doc-status done">✓ Extracted</span>
+          <button class="doc-expand-btn">›</button>
+        </div>
+        <div class="doc-extraction">
+          <div class="extraction-label">🔍 Extracted data — <span style="color:var(--green);font-weight:700;">5 medications found</span></div>
+          <div class="extracted-fields">
+
+            <div class="extracted-field">
+              <div class="ef-icon">💊</div>
+              <div class="ef-body">
+                <div class="ef-label">Active medications</div>
+                <div class="ef-value">Folic acid 1 mg/day · Prednisone 5 mg/day (taper) · Naproxen 500 mg PRN</div>
+                <div class="ef-confidence high">confidence 98%</div>
+              </div>
+              <div class="ef-mapping unmapped">Context only</div>
+            </div>
+
+            <div class="extracted-field">
+              <div class="ef-icon">🚫</div>
+              <div class="ef-body">
+                <div class="ef-label">Discontinued — confirms step therapy</div>
+                <div class="ef-value">Methotrexate (last fill Mar 3, 2026) · Hydroxychloroquine (last fill Aug 12, 2025)</div>
+                <div class="ef-confidence high">confidence 97%</div>
+              </div>
+              <div class="ef-mapping mapped">→ Criterion 3</div>
+            </div>
+
+            <div class="extracted-field">
+              <div class="ef-icon">⚠️</div>
+              <div class="ef-body">
+                <div class="ef-label">Interaction flag</div>
+                <div class="ef-value">Adalimumab + Prednisone: increased immunosuppression risk. Clinician acknowledgment recommended before submission.</div>
+                <div class="ef-confidence medium">confidence 89% — informational</div>
+              </div>
+              <div class="ef-mapping partial">→ Reviewer note</div>
+            </div>
+
+          </div>
+          <div class="doc-actions">
+            <button class="doc-action-btn" onclick="alert('Full medication list would expand here.')">View full med list</button>
+            <button class="doc-action-btn danger" onclick="removeDoc('doc3')">Remove</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /doc-list -->
+
+    <!-- Add more documents prompt -->
+    <div id="addMorePrompt" style="margin-top:14px;">
+      <div style="background:var(--amber-light);border:1.5px solid #FDE68A;border-radius:var(--radius);padding:12px 14px;display:flex;align-items:center;gap:10px;">
+        <span style="font-size:18px;">⚠️</span>
+        <div>
+          <div style="font-size:13px;font-weight:600;color:var(--navy);">TB screening result still missing</div>
+          <div style="font-size:12.5px;color:var(--gray-700);margin-top:2px;">Upload a QuantiFERON or PPD result dated within 12 months to satisfy Criterion 4 and unblock submission.</div>
+        </div>
+        <button class="btn" style="background:var(--amber);color:#fff;font-size:12.5px;padding:7px 14px;margin-left:auto;flex-shrink:0;" onclick="alert('Upload dialog for TB result would open.')">Upload TB result</button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- RIGHT: PA requirement mapping panel -->
+  <aside class="mapping-panel">
+    <div class="panel-title">PA requirement coverage</div>
+    <div class="panel-sub">Updated as documents are uploaded. Each requirement shows which document satisfied it.</div>
+
+    <!-- Req 1: Diagnosis -->
+    <div class="req-card satisfied">
+      <div class="req-card-header">
+        <div class="req-dot"></div>
+        <div class="req-title">Confirmed RA diagnosis (moderate-to-severe)</div>
+        <div class="req-badge">Satisfied</div>
+      </div>
+      <div class="req-evidence">
+        <div class="req-evidence-item">📝 <span>DAS28-CRP 4.8 extracted from <span class="src" onclick="highlight('doc1')">ProgressNote_Chen</span></span></div>
+        <div class="req-evidence-item">🧪 <span>RF+ and Anti-CCP 142 U/mL from <span class="src" onclick="highlight('doc1')">ProgressNote_Chen</span></span></div>
+      </div>
+    </div>
+
+    <!-- Req 2: Specialty -->
+    <div class="req-card satisfied">
+      <div class="req-card-header">
+        <div class="req-dot"></div>
+        <div class="req-title">Prescribed by rheumatologist</div>
+        <div class="req-badge">Satisfied</div>
+      </div>
+      <div class="req-evidence">
+        <div class="req-evidence-item">👨‍⚕️ <span>Dr. Sarah Chen · NPI taxonomy 207RE0101X — verified at intake</span></div>
+      </div>
+    </div>
+
+    <!-- Req 3: Step therapy -->
+    <div class="req-card satisfied">
+      <div class="req-card-header">
+        <div class="req-dot"></div>
+        <div class="req-title">Step therapy — 2 csDMARDs tried</div>
+        <div class="req-badge">Satisfied</div>
+      </div>
+      <div class="req-evidence">
+        <div class="req-evidence-item">💊 <span>MTX 20 mg × 6 mo → inadequate response (<span class="src" onclick="highlight('doc1')">ProgressNote</span>, <span class="src" onclick="highlight('doc3')">MedHistory</span>)</span></div>
+        <div class="req-evidence-item">💊 <span>HCQ 400 mg × 4 mo → GI intolerance (<span class="src" onclick="highlight('doc1')">ProgressNote</span>, <span class="src" onclick="highlight('doc3')">MedHistory</span>)</span></div>
+      </div>
+    </div>
+
+    <!-- Req 4: Labs — partial -->
+    <div class="req-card partial">
+      <div class="req-card-header">
+        <div class="req-dot"></div>
+        <div class="req-title">Baseline safety labs (TB, Hep B, Hep C)</div>
+        <div class="req-badge">Incomplete</div>
+      </div>
+      <div class="req-evidence">
+        <div class="req-evidence-item">✅ <span>HBsAg negative — <span class="src" onclick="highlight('doc2')">LabResults_Quest</span></span></div>
+        <div class="req-evidence-item">✅ <span>anti-HCV negative — <span class="src" onclick="highlight('doc2')">LabResults_Quest</span></span></div>
+        <div class="req-evidence-item">❌ <span>TB screening (IGRA/PPD) — not found in any uploaded document</span></div>
+      </div>
+      <div class="req-missing-note">Upload a QuantiFERON or PPD result (≤12 months) to complete this requirement.</div>
+    </div>
+
+    <hr class="panel-divider" />
+
+    <!-- Coverage summary -->
+    <div class="coverage-summary">
+      <div class="coverage-pct">75%</div>
+      <div class="coverage-text">
+        <strong>3 of 4 requirements covered</strong>
+        <p>One lab result needed before this request is ready to submit.</p>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:75%;"></div></div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px;">
+      <div style="font-size:11px;color:var(--gray-500);line-height:1.5;padding:10px 12px;background:var(--gray-50);border-radius:var(--radius);">
+        <strong style="color:var(--gray-700);display:block;margin-bottom:3px;">⚡ Interaction flag</strong>
+        Adalimumab + concurrent prednisone noted. This won't block submission but may prompt a reviewer question. Consider adding a clinical note acknowledging this.
+      </div>
+    </div>
+
+  </aside>
+
+</div>
+
+<!-- Footer -->
+<div class="footer-bar">
+  <button class="btn btn-secondary">← Back to PA Criteria</button>
+  <button class="btn btn-primary" id="continueBtn" onclick="navigate('review')">Continue to Review &amp; Submit →</button>
+  <span class="footer-status" id="footerStatus">Step <span>3 of 4</span> · <span>1 requirement</span> still incomplete</span>
+</div>
+</div><!-- /page-documentation -->
+
+<!-- ═══ PAGE: REVIEW ═══ -->
+<div class="spa-page" id="page-review">
+<!-- Topbar -->
+<header class="topbar">
+  <span class="topbar-logo" onclick="navigate('dashboard')" style="cursor:pointer;">Auth<span>Flow</span></span>
+  <div class="topbar-sep"></div>
+  <div class="topbar-bc"><span onclick="navigate('intake')" style="cursor:pointer;text-decoration:underline;opacity:.8;">Intake</span> › <span onclick="navigate('criteria')" style="cursor:pointer;text-decoration:underline;opacity:.8;">PA Criteria</span> › <span onclick="navigate('documentation')" style="cursor:pointer;text-decoration:underline;opacity:.8;">Documentation</span> › <b>Review &amp; Submit</b></div>
+  <div class="topbar-right">
+    <span style="font-size:12px;color:rgba(255,255,255,.6);">Ref #PA-2026-08841</span>
+    <div class="avatar">JD</div>
+  </div>
+</header>
+
+<nav class="progress-rail">
+  <div class="rail-step done" onclick="navigate('intake')" style="cursor:pointer;"><div class="rail-step-num">✓</div> Intake</div>
+  <div class="rail-arrow">›</div>
+  <div class="rail-step done" onclick="navigate('criteria')" style="cursor:pointer;"><div class="rail-step-num">✓</div> PA Criteria</div>
+  <div class="rail-arrow">›</div>
+  <div class="rail-step done" onclick="navigate('documentation')" style="cursor:pointer;"><div class="rail-step-num">✓</div> Documentation</div>
+  <div class="rail-arrow">›</div>
+  <div class="rail-step active"><div class="rail-step-num">4</div> Review &amp; Submit</div>
+</nav>
+
+<div class="page">
+
+  <div class="page-header">
+    <h1>Review &amp; Submit</h1>
+    <p>Verify all information before sending to BlueCross Advantage for adjudication. Estimated turnaround: <strong style="color:var(--navy);">3–5 business days</strong> (standard).</p>
+  </div>
+
+  <!-- ── HERO: Three intelligence panels ── -->
+  <div class="hero-grid">
+
+    <!-- 1. Approval Probability Model -->
+    <div class="prob-card">
+      <div class="prob-card-label">Approval Probability Model</div>
+      <div class="prob-dial-wrap">
+        <div class="prob-dial">
+          <svg width="80" height="80" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="7"/>
+            <!-- 82% = circumference 201, filled = 165 -->
+            <circle cx="40" cy="40" r="32" fill="none" stroke="#34D399" stroke-width="7"
+              stroke-dasharray="201" stroke-dashoffset="36" stroke-linecap="round"/>
+          </svg>
+          <div class="prob-dial-center">
+            <span class="prob-pct">82%</span>
+            <span class="prob-pct-label">likely</span>
+          </div>
+        </div>
+        <div class="prob-meta">
+          <div class="prob-verdict">High approval likelihood</div>
+          <div class="prob-sub">Based on criteria match, plan history, and clinical profile for this drug + diagnosis pair.</div>
+        </div>
+      </div>
+      <div class="prob-factors">
+        <div class="prob-factor">
+          <span style="min-width:120px;">Criteria completeness</span>
+          <div class="prob-factor-bar-wrap"><div class="prob-factor-bar" style="width:75%;background:#34D399;"></div></div>
+          <span class="prob-factor-val">75%</span>
+        </div>
+        <div class="prob-factor">
+          <span style="min-width:120px;">Clinical profile match</span>
+          <div class="prob-factor-bar-wrap"><div class="prob-factor-bar" style="width:92%;background:#60A5FA;"></div></div>
+          <span class="prob-factor-val">92%</span>
+        </div>
+        <div class="prob-factor">
+          <span style="min-width:120px;">Step therapy strength</span>
+          <div class="prob-factor-bar-wrap"><div class="prob-factor-bar" style="width:88%;background:#A78BFA;"></div></div>
+          <span class="prob-factor-val">88%</span>
+        </div>
+        <div class="prob-factor">
+          <span style="min-width:120px;">Plan approval history</span>
+          <div class="prob-factor-bar-wrap"><div class="prob-factor-bar" style="width:79%;background:#FCD34D;"></div></div>
+          <span class="prob-factor-val">79%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Missing Documentation Detector -->
+    <div class="missing-card">
+      <div class="missing-card-label">Missing Documentation Detector</div>
+      <div class="missing-score">
+        <div class="missing-icon">⚠️</div>
+        <div class="missing-score-text">
+          <h3>1 item needs attention</h3>
+          <p>Submitting now reduces approval odds by ~18%. Resolving the TB result raises probability to ~96%.</p>
+        </div>
+      </div>
+      <div class="missing-items">
+        <div class="missing-item blocker">
+          <div class="missing-item-icon">🚫</div>
+          <div class="missing-item-text">
+            <strong>TB screening result (IGRA/PPD)</strong>
+            <span>Required safety lab — not found in any uploaded document.</span>
+          </div>
+        </div>
+        <div class="missing-item warning">
+          <div class="missing-item-icon">⚠</div>
+          <div class="missing-item-text">
+            <strong>Interaction acknowledgment</strong>
+            <span>Adalimumab + prednisone — reviewer may flag without clinical note.</span>
+          </div>
+        </div>
+        <div class="missing-item ok">
+          <div class="missing-item-icon">✓</div>
+          <div class="missing-item-text">
+            <strong>Step therapy documentation</strong>
+            <span>Both csDMARD trials confirmed across 2 documents.</span>
+          </div>
+        </div>
+        <div class="missing-item ok">
+          <div class="missing-item-icon">✓</div>
+          <div class="missing-item-text">
+            <strong>Hepatitis B &amp; C panels</strong>
+            <span>Both negative results confirmed from Quest lab report.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Alternative Recommendation Engine -->
+    <div class="alt-card">
+      <div class="alt-card-label">Alternative Recommendation Engine</div>
+      <div class="alt-header">
+        <div class="alt-header-icon">💡</div>
+        <div class="alt-header-text">
+          <h3>3 alternatives if denied</h3>
+          <p>Same indication, lower PA friction. Shown in case of denial or if patient prefers a different option.</p>
+        </div>
+      </div>
+      <div class="alt-items">
+        <div class="alt-item" onclick="showAltDetail('etanercept')">
+          <div class="alt-item-top">
+            <span class="alt-item-name">Etanercept (Enbrel)</span>
+            <span class="alt-item-badge easier">Easier PA</span>
+          </div>
+          <div class="alt-item-sub">TNF inhibitor · Same class · Fewer step therapy requirements on this plan</div>
+        </div>
+        <div class="alt-item" onclick="showAltDetail('biosimilar')">
+          <div class="alt-item-top">
+            <span class="alt-item-name">Hadlima (adalimumab-bwwd)</span>
+            <span class="alt-item-badge biosim">Biosimilar</span>
+          </div>
+          <div class="alt-item-sub">Adalimumab biosimilar · Preferred tier on BlueCross Advantage · Same PA criteria</div>
+        </div>
+        <div class="alt-item" onclick="showAltDetail('abatacept')">
+          <div class="alt-item-top">
+            <span class="alt-item-name">Abatacept (Orencia)</span>
+            <span class="alt-item-badge similar">Different class</span>
+          </div>
+          <div class="alt-item-sub">T-cell costimulation inhibitor · Different MOA · Consider if TNF inhibitor contraindicated</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── REQUEST SUMMARY ── -->
+  <div class="section-label">Request summary</div>
+
+  <div class="summary-grid">
+    <!-- Patient & drug -->
+    <div class="summary-card complete open">
+      <div class="summary-card-header" onclick="toggleSummary(this)">
+        <span class="summary-card-header-icon">💊</span>
+        <span class="summary-card-title">Drug &amp; patient</span>
+        <span class="summary-card-status">Complete</span>
+        <span class="summary-card-chevron">›</span>
+      </div>
+      <div class="summary-card-body">
+        <div class="summary-row"><span class="summary-row-label">Medication</span><span class="summary-row-value">Adalimumab (Humira) 40 mg SQ</span></div>
+        <div class="summary-row"><span class="summary-row-label">NDC</span><span class="summary-row-value">00074-3799-26</span></div>
+        <div class="summary-row"><span class="summary-row-label">Diagnosis</span><span class="summary-row-value">M05.79 — RA, seropositive</span></div>
+        <div class="summary-row"><span class="summary-row-label">Patient</span><span class="summary-row-value">Female, 52 yrs · #BCB-882-4410</span></div>
+        <div class="summary-row"><span class="summary-row-label">Prescriber</span><span class="summary-row-value">Dr. Sarah Chen · NPI 1234567890</span></div>
+        <div class="summary-row"><span class="summary-row-label">Specialty</span><span class="summary-row-value">Rheumatology</span></div>
+      </div>
+    </div>
+
+    <!-- Plan -->
+    <div class="summary-card complete open">
+      <div class="summary-card-header" onclick="toggleSummary(this)">
+        <span class="summary-card-header-icon">🏥</span>
+        <span class="summary-card-title">Plan &amp; policy</span>
+        <span class="summary-card-status">Complete</span>
+        <span class="summary-card-chevron">›</span>
+      </div>
+      <div class="summary-card-body">
+        <div class="summary-row"><span class="summary-row-label">Health plan</span><span class="summary-row-value">BlueCross Advantage PPO</span></div>
+        <div class="summary-row"><span class="summary-row-label">Member ID</span><span class="summary-row-value">BCB-882-4410</span></div>
+        <div class="summary-row"><span class="summary-row-label">Group #</span><span class="summary-row-value">GRP-44821</span></div>
+        <div class="summary-row"><span class="summary-row-label">PA policy</span><span class="summary-row-value">BIO-2024-17</span></div>
+        <div class="summary-row"><span class="summary-row-label">Formulary tier</span><span class="summary-row-value">Tier 4 — Specialty</span></div>
+        <div class="summary-row"><span class="summary-row-label">Auth validity</span><span class="summary-row-value">12 months if approved</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Criteria status -->
+  <div class="section-label">Criteria status</div>
+  <div class="criteria-checklist">
+    <div class="criteria-row">
+      <div class="criteria-status-dot met"></div>
+      <span class="criteria-name">Confirmed RA diagnosis (DAS28-CRP ≥ 3.2)</span>
+      <span class="criteria-source">ProgressNote_Chen · ICD-10 M05.79</span>
+      <span class="criteria-badge met">Met</span>
+    </div>
+    <div class="criteria-row">
+      <div class="criteria-status-dot met"></div>
+      <span class="criteria-name">Prescribed by or in consult with rheumatologist</span>
+      <span class="criteria-source">NPI taxonomy 207RE0101X</span>
+      <span class="criteria-badge met">Met</span>
+    </div>
+    <div class="criteria-row">
+      <div class="criteria-status-dot met"></div>
+      <span class="criteria-name">Step therapy — 2 csDMARDs tried (MTX + HCQ)</span>
+      <span class="criteria-source">ProgressNote_Chen · MedHistory_Surescripts</span>
+      <span class="criteria-badge met">Met</span>
+    </div>
+    <div class="criteria-row">
+      <div class="criteria-status-dot partial"></div>
+      <span class="criteria-name">Baseline labs: TB screening + Hepatitis B &amp; C panels</span>
+      <span class="criteria-source">LabResults_Quest · TB result missing</span>
+      <span class="criteria-badge partial">Incomplete</span>
+    </div>
+  </div>
+
+  <!-- Documents -->
+  <div class="section-label">Supporting documents</div>
+  <table class="doc-table">
+    <thead>
+      <tr>
+        <th>Document</th>
+        <th>Type</th>
+        <th>Date</th>
+        <th>Extracted fields</th>
+        <th>Criteria covered</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="doc-name-cell">ProgressNote_Chen_2026-03-14.pdf</td>
+        <td><span class="doc-type-pill progress">Progress Note</span></td>
+        <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">Mar 14, 2026</td>
+        <td class="doc-extract-count">8 fields</td>
+        <td><span style="font-size:12px;">Criteria 1, 2, 3</span></td>
+      </tr>
+      <tr>
+        <td class="doc-name-cell">LabResults_Quest_2026-02-28.pdf</td>
+        <td><span class="doc-type-pill lab">Lab Report</span></td>
+        <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">Feb 28, 2026</td>
+        <td class="doc-extract-count">3 fields</td>
+        <td><span style="font-size:12px;">Criteria 4 (partial)</span></td>
+      </tr>
+      <tr>
+        <td class="doc-name-cell">MedHistory_Export_Surescripts.txt</td>
+        <td><span class="doc-type-pill medication">Medication History</span></td>
+        <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">Apr 2, 2026</td>
+        <td class="doc-extract-count">5 fields</td>
+        <td><span style="font-size:12px;">Criteria 3</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ── SUBMISSION OPTIONS ── -->
+  <div class="section-label">Submission settings</div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+    <!-- Delivery method -->
+    <div>
+      <div style="font-size:12px;font-weight:600;color:var(--gray-700);margin-bottom:8px;">Delivery method</div>
+      <div class="delivery-options">
+        <div class="delivery-opt selected" onclick="selectDelivery(this)">
+          <div class="delivery-opt-icon">🔌</div>
+          <div class="delivery-opt-name">Electronic (EDI)</div>
+          <div class="delivery-opt-sub">Direct to plan · Fastest</div>
+        </div>
+        <div class="delivery-opt" onclick="selectDelivery(this)">
+          <div class="delivery-opt-icon">🖷</div>
+          <div class="delivery-opt-name">Fax</div>
+          <div class="delivery-opt-sub">Auto-fax to plan</div>
+        </div>
+        <div class="delivery-opt" onclick="selectDelivery(this)">
+          <div class="delivery-opt-icon">📋</div>
+          <div class="delivery-opt-name">Portal upload</div>
+          <div class="delivery-opt-sub">Plan web portal</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Urgency -->
+    <div>
+      <div style="font-size:12px;font-weight:600;color:var(--gray-700);margin-bottom:8px;">Request type</div>
+      <div class="urgency-row">
+        <div class="urgency-opt selected" onclick="selectUrgency(this)">
+          <div class="urgency-opt-icon">📋</div>
+          <div class="urgency-opt-name">Standard</div>
+          <div class="urgency-opt-sub">3–5 business days</div>
+        </div>
+        <div class="urgency-opt" onclick="selectUrgency(this)">
+          <div class="urgency-opt-icon">⚡</div>
+          <div class="urgency-opt-name">Urgent</div>
+          <div class="urgency-opt-sub">72 hours · Requires clinical justification</div>
+        </div>
+        <div class="urgency-opt" onclick="selectUrgency(this)">
+          <div class="urgency-opt-icon">🚨</div>
+          <div class="urgency-opt-name">Expedited</div>
+          <div class="urgency-opt-sub">24 hours · Life-threatening only</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ATTESTATION ── -->
+  <div class="section-label">Attestation &amp; signature</div>
+  <div class="attestation-box">
+    <div class="attestation-title">Prescriber attestation</div>
+    <div class="attestation-text">
+      By submitting this prior authorization request, the prescriber and/or authorized representative confirm that the information provided is accurate and complete to the best of their knowledge, that the requested medication is medically necessary for the treatment of the documented condition, and that all clinical information submitted is drawn from the patient's medical record.
+    </div>
+    <div class="attestation-checks">
+      <div class="attest-check">
+        <input type="checkbox" id="a1" onchange="checkAttestation()" />
+        <label for="a1">The clinical information in this request is accurate and drawn from the patient's medical record.</label>
+      </div>
+      <div class="attest-check">
+        <input type="checkbox" id="a2" onchange="checkAttestation()" />
+        <label for="a2">The requested medication is medically necessary and appropriate for this patient's condition.</label>
+      </div>
+      <div class="attest-check">
+        <input type="checkbox" id="a3" onchange="checkAttestation()" />
+        <label for="a3">I understand this request may be submitted with incomplete documentation (TB screening result missing) and that this may result in denial or delay.</label>
+      </div>
+    </div>
+    <div class="sig-row">
+      <div class="sig-field">
+        <label>Prescriber name</label>
+        <input type="text" placeholder="Dr. Sarah Chen" id="sigName" oninput="checkAttestation()" />
+      </div>
+      <div class="sig-field">
+        <label>NPI</label>
+        <input type="text" placeholder="1234567890" id="sigNPI" oninput="checkAttestation()" style="font-family:'JetBrains Mono',monospace;" />
+      </div>
+      <div class="sig-field">
+        <label>Date</label>
+        <input type="text" id="sigDate" readonly style="background:var(--gray-50);color:var(--gray-500);" />
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<!-- Footer -->
+<div class="footer-bar">
+  <button class="btn btn-secondary" onclick="navigate('documentation')">← Back to Documentation</button>
+  <div class="footer-warning" id="footerWarning">⚠ TB screening result missing — approval odds reduced</div>
+  <button class="btn btn-submit" id="submitBtn" disabled onclick="openModal()">Submit PA Request →</button>
+  <div class="footer-ref">Ref <span>PA-2026-08841</span></div>
+</div>
+
+<!-- Confirmation modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-icon">🎉</div>
+    <h2>Request submitted</h2>
+    <p>Your prior authorization request has been sent to <strong>BlueCross Advantage</strong> via EDI.</p>
+    <div class="modal-ref">PA-2026-08841</div>
+    <p style="font-size:12.5px;">Expected decision in <strong>3–5 business days</strong>. You'll receive a notification when a determination is made. Track status in the workflow dashboard.</p>
+    <div class="modal-actions" style="margin-top:20px;">
+      <button class="btn btn-secondary" onclick="closeModal()">Stay here</button>
+      <button class="btn" style="background:var(--blue);color:#fff;" onclick="navigate('dashboard'); closeModal();">Go to Dashboard →</button>
+    </div>
+  </div>
+</div>
+</div><!-- /page-review -->
+
+<!-- ═══ PAGE: DASHBOARD ═══ -->
+<div class="spa-page active" id="page-dashboard">
 <div class="shell">
 
   <!-- ── Side nav ── -->
   <nav class="sidenav">
-    <div class="sidenav-logo">Auth<span>Flow</span></div>
+    <div class="sidenav-logo" onclick="navigate('dashboard')" style="cursor:pointer;">Auth<span>Flow</span></div>
 
     <div class="sidenav-section">Workflow</div>
-    <a class="sidenav-item active"><span class="nav-icon">📊</span> Dashboard</a>
+    <a class="sidenav-item active" onclick="navigate('dashboard')"><span class="nav-icon">📊</span> Dashboard</a>
     <a class="sidenav-item"><span class="nav-icon">📋</span> All Requests <span class="nav-badge">14</span></a>
     <a class="sidenav-item"><span class="nav-icon">⏱</span> Pending Review <span class="nav-badge amber">6</span></a>
     <a class="sidenav-item"><span class="nav-icon">📁</span> Archive</a>
 
     <div class="sidenav-section">Tools</div>
-    <a class="sidenav-item"><span class="nav-icon">➕</span> New PA Request</a>
+    <a class="sidenav-item" onclick="navigate('intake')"><span class="nav-icon">➕</span> New PA Request</a>
     <a class="sidenav-item"><span class="nav-icon">📤</span> Bulk Upload</a>
     <a class="sidenav-item"><span class="nav-icon">💡</span> Alternatives Finder</a>
     <a class="sidenav-item"><span class="nav-icon">📈</span> Analytics</a>
@@ -837,9 +3738,391 @@
     </div><!-- /page-body -->
   </div><!-- /main-area -->
 </div><!-- /shell -->
+</div><!-- /page-dashboard -->
+
 
 <script>
-  // Activate PBM as default
+/* ═══════════════════════════════════════════
+   ROUTER
+═══════════════════════════════════════════ */
+function navigate(page) {
+  document.querySelectorAll('.spa-page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById('page-' + page);
+  if (target) {
+    target.classList.add('active');
+    window.scrollTo(0, 0);
+  }
+  // Update dashboard sidenav active state
+  document.querySelectorAll('.sidenav-item').forEach(i => i.classList.remove('active'));
+}
+
+</script>
+
+<script>
+/* === INTAKE PAGE SCRIPTS === */
+// ── Drug search ──
+  const drugSearchEl   = document.getElementById('drugSearch');
+  const drugDropdownEl = document.getElementById('drugDropdown');
+  const drugTagEl      = document.getElementById('drugTag');
+  const drugTagNameEl  = document.getElementById('drugTagName');
+  const paIndicatorEl  = document.getElementById('paIndicator');
+  let selectedDrug = null;
+  let drugRequiresPA = false;
+
+  drugSearchEl.addEventListener('input', function() {
+    const q = this.value.trim().toLowerCase();
+    if (q.length >= 2) {
+      drugDropdownEl.classList.add('open');
+    } else {
+      drugDropdownEl.classList.remove('open');
+    }
+  });
+
+  document.addEventListener('click', function(e) {
+    if (!drugSearchEl.contains(e.target) && !drugDropdownEl.contains(e.target)) {
+      drugDropdownEl.classList.remove('open');
+    }
+  });
+
+  function selectDrug(name, ndc, detail, paRequired) {
+    selectedDrug = { name, ndc, detail, paRequired };
+    drugRequiresPA = paRequired;
+    drugSearchEl.value = '';
+    drugSearchEl.style.display = 'none';
+    drugTagEl.style.display = 'block';
+    drugTagNameEl.textContent = name;
+    drugDropdownEl.classList.remove('open');
+
+    if (paRequired) {
+      paIndicatorEl.textContent = '⚡ PA likely required for this medication';
+      paIndicatorEl.className = 'pa-indicator required';
+    } else {
+      paIndicatorEl.textContent = '✓ PA typically not required for this medication';
+      paIndicatorEl.className = 'pa-indicator not-required';
+    }
+
+    updateLikelihood();
+  }
+
+  function clearDrug() {
+    selectedDrug = null;
+    drugRequiresPA = false;
+    drugSearchEl.style.display = '';
+    drugTagEl.style.display = 'none';
+    paIndicatorEl.className = 'pa-indicator';
+    updateLikelihood();
+  }
+
+  // ── ICD rows ──
+  let icdCount = 1;
+  function addIcdRow() {
+    icdCount++;
+    const body = document.getElementById('icdBody');
+    const row = document.createElement('div');
+    row.className = 'icd-row';
+    row.style.marginTop = '12px';
+    row.innerHTML = `
+      <div class="field icd-code-field">
+        <label>Code</label>
+        <input type="text" placeholder="E11.9" maxlength="10" style="font-family:'JetBrains Mono',monospace;" />
+      </div>
+      <div class="field icd-desc-field">
+        <label>Description</label>
+        <input type="text" placeholder="Secondary diagnosis" />
+      </div>
+      <button onclick="this.parentElement.remove()" style="align-self:flex-end;height:36px;width:36px;border-radius:var(--radius);background:var(--red-light);border:none;cursor:pointer;color:var(--red);font-size:15px;flex-shrink:0;">✕</button>
+    `;
+    body.appendChild(row);
+  }
+
+  // ── Age calc ──
+  function calcAge() {
+    const dob = new Date(document.getElementById('dobInput').value);
+    if (isNaN(dob)) return;
+    const now = new Date();
+    let age = now.getFullYear() - dob.getFullYear();
+    const m = now.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
+    document.getElementById('ageCalc').value = age >= 0 ? `${age} years` : '';
+    updateLikelihood();
+  }
+
+  // ── Sex toggle ──
+  function setSex(btn, val) {
+    btn.closest('.toggle-group').querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    updateLikelihood();
+  }
+
+  // ── Likelihood score ──
+  function updateLikelihood() {
+    let score = 0;
+    let factors = 0;
+
+    if (selectedDrug) {
+      factors++;
+      if (drugRequiresPA) score += 60;
+      else score += 10;
+    }
+
+    const specialty = document.getElementById('specialtySelect').value;
+    if (specialty) {
+      factors++;
+      const highPA = ['rheum','onc','endo','gastro','neuro'];
+      if (highPA.includes(specialty)) score += 25;
+      else score += 10;
+    }
+
+    const dob = document.getElementById('dobInput').value;
+    if (dob) {
+      factors++;
+      score += 5;
+    }
+
+    // Clamp
+    score = Math.min(score, 95);
+
+    const fill   = document.getElementById('likelihoodFill');
+    const badge  = document.getElementById('likelihoodBadge');
+    const reqEl  = document.getElementById('paRequired');
+
+    if (factors === 0) {
+      fill.style.width = '0%';
+      fill.className = 'likelihood-fill';
+      badge.textContent = 'Awaiting input';
+      badge.className = 'likelihood-badge';
+      reqEl.textContent = 'PA Required: —';
+      reqEl.className = 'likelihood-req';
+      return;
+    }
+
+    fill.style.width = score + '%';
+
+    if (score >= 60) {
+      fill.className = 'likelihood-fill high';
+      badge.textContent = 'High (' + score + '%)';
+      badge.className = 'likelihood-badge high';
+      reqEl.textContent = 'PA Required: Yes';
+      reqEl.className = 'likelihood-req yes';
+    } else if (score >= 30) {
+      fill.className = 'likelihood-fill medium';
+      badge.textContent = 'Moderate (' + score + '%)';
+      badge.className = 'likelihood-badge medium';
+      reqEl.textContent = 'PA Required: Likely';
+      reqEl.className = 'likelihood-req yes';
+    } else {
+      fill.className = 'likelihood-fill low';
+      badge.textContent = 'Low (' + score + '%)';
+      badge.className = 'likelihood-badge low';
+      reqEl.textContent = 'PA Required: Unlikely';
+      reqEl.className = 'likelihood-req no';
+    }
+  }
+
+  function proceed() {
+    if (!selectedDrug) {
+      alert('Please select a medication before continuing.');
+      return;
+    }
+    navigate('criteria');
+  }
+</script>
+
+<script>
+/* === CRITERIA PAGE SCRIPTS === */
+function toggleCard(header) {
+    const card = header.closest('.crit-card');
+    card.classList.toggle('open');
+  }
+
+  function setAudience(btn, mode) {
+    document.querySelectorAll('.aud-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const body = document.body;
+    const note = document.getElementById('audNote');
+
+    body.classList.remove('patient-mode');
+
+    if (mode === 'patient') {
+      body.classList.add('patient-mode');
+      note.textContent = 'Simplified language shown';
+    } else if (mode === 'specialist') {
+      note.textContent = 'Policy citations highlighted';
+    } else {
+      note.textContent = 'Technical detail shown';
+    }
+  }
+
+  // Open unmet / warn cards by default
+  document.querySelectorAll('.crit-card.unmet, .crit-card.warn').forEach(card => {
+    card.classList.add('open');
+  });
+</script>
+
+<script>
+/* === DOCUMENTATION PAGE SCRIPTS === */
+function toggleDoc(id) {
+    const card = document.getElementById(id);
+    card.classList.toggle('open');
+  }
+
+  function removeDoc(id) {
+    if (!confirm('Remove this document? Extracted data will be cleared.')) return;
+    const card = document.getElementById(id);
+    card.style.opacity = '0';
+    card.style.transform = 'translateX(-8px)';
+    card.style.transition = 'all .25s';
+    setTimeout(() => card.remove(), 250);
+  }
+
+  function setTab(btn) {
+    document.querySelectorAll('.upload-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function highlight(docId) {
+    const card = document.getElementById(docId);
+    if (!card) return;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('open');
+    card.style.outline = '2px solid var(--blue)';
+    card.style.outlineOffset = '2px';
+    setTimeout(() => { card.style.outline = ''; card.style.outlineOffset = ''; }, 2000);
+  }
+
+  // Simulate a new file being dropped/uploaded
+  function handleFiles(files) {
+    if (!files || files.length === 0) return;
+    const file = files[0];
+    const listEl = document.getElementById('docList');
+
+    // Create a loading card
+    const id = 'doc_' + Date.now();
+    const card = document.createElement('div');
+    card.className = 'doc-card';
+    card.id = id;
+
+    // Guess doc type from name
+    const name = file.name.toLowerCase();
+    let iconClass = 'progress', icon = '📝', typeLabel = 'Progress Note';
+    if (name.includes('lab') || name.includes('result')) { iconClass = 'lab'; icon = '🔬'; typeLabel = 'Lab Report'; }
+    else if (name.includes('discharge') || name.includes('summary')) { iconClass = 'discharge'; icon = '🏥'; typeLabel = 'Discharge Summary'; }
+    else if (name.includes('med') || name.includes('rx') || name.includes('pharm')) { iconClass = 'medication'; icon = '💊'; typeLabel = 'Medication History'; }
+
+    const sizeKB = Math.round(file.size / 1024) || '—';
+    const now = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+    card.innerHTML = `
+      <div class="doc-card-header" onclick="toggleDoc('${id}')">
+        <div class="doc-type-icon ${iconClass}">${icon}</div>
+        <div class="doc-meta">
+          <div class="doc-name">${file.name}</div>
+          <div class="doc-sub"><span>${typeLabel}</span>·<span class="doc-date">${now}</span>·<span>${sizeKB} KB</span></div>
+        </div>
+        <span class="doc-status extracting"><span class="spinner"></span>Extracting…</span>
+        <button class="doc-expand-btn">›</button>
+      </div>
+      <div class="doc-extraction">
+        <div class="extraction-label">Reading document…</div>
+        <div class="shimmer" style="width:80%;"></div>
+        <div class="shimmer" style="width:60%;"></div>
+        <div class="shimmer" style="width:70%;"></div>
+      </div>
+    `;
+    listEl.prepend(card);
+    card.querySelector('.doc-card-header').click();
+
+    // Simulate extraction completing after 2.5s
+    setTimeout(() => {
+      card.querySelector('.doc-status').className = 'doc-status done';
+      card.querySelector('.doc-status').textContent = '✓ Extracted';
+      card.querySelector('.doc-extraction').innerHTML = `
+        <div class="extraction-label">🔍 Extracted data — <span style="color:var(--green);font-weight:700;">document processed</span></div>
+        <div class="extracted-fields">
+          <div class="extracted-field">
+            <div class="ef-icon">📄</div>
+            <div class="ef-body">
+              <div class="ef-label">Document processed</div>
+              <div class="ef-value">Contents extracted. Review mapped fields in the requirement panel →</div>
+              <div class="ef-confidence high">Ready for review</div>
+            </div>
+            <div class="ef-mapping mapped">→ Mapped</div>
+          </div>
+        </div>
+        <div class="doc-actions">
+          <button class="doc-action-btn" onclick="alert('Document viewer would open here.')">View document</button>
+          <button class="doc-action-btn danger" onclick="removeDoc('${id}')">Remove</button>
+        </div>
+      `;
+    }, 2500);
+  }
+
+  // Drag-and-drop
+  const dz = document.getElementById('dropZone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+  });
+</script>
+
+<script>
+/* === REVIEW & SUBMIT PAGE SCRIPTS === */
+// Set today's date in sig field
+  document.getElementById('sigDate').value = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+  function toggleSummary(header) {
+    header.closest('.summary-card').classList.toggle('open');
+  }
+
+  function selectDelivery(el) {
+    el.closest('.delivery-options').querySelectorAll('.delivery-opt').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function selectUrgency(el) {
+    el.closest('.urgency-row').querySelectorAll('.urgency-opt').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function checkAttestation() {
+    const a1 = document.getElementById('a1').checked;
+    const a2 = document.getElementById('a2').checked;
+    const a3 = document.getElementById('a3').checked;
+    const name = document.getElementById('sigName').value.trim();
+    const npi  = document.getElementById('sigNPI').value.trim();
+    const ready = a1 && a2 && a3 && name && npi;
+    document.getElementById('submitBtn').disabled = !ready;
+  }
+
+  function openModal() {
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+
+  function showAltDetail(drug) {
+    const msgs = {
+      etanercept: 'Etanercept (Enbrel): TNF inhibitor, same class as Humira. BlueCross Advantage has lower step therapy requirements — only one csDMARD trial needed. ~91% approval rate for this plan + diagnosis combination.',
+      biosimilar:  'Hadlima (adalimumab biosimilar): Functionally equivalent to Humira. On the preferred formulary tier for this plan — lower cost share for patient and often faster adjudication. All current documentation would transfer.',
+      abatacept:   'Abatacept (Orencia): Different mechanism of action (T-cell costimulation inhibitor). Appropriate if TNF-inhibitor use is contraindicated (e.g., demyelinating disease, certain infections). May require additional clinical documentation.'
+    };
+    alert(msgs[drug]);
+  }
+
+  // Close modal on overlay click
+  document.getElementById('modalOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+</script>
+
+<script>
+/* === DASHBOARD PAGE SCRIPTS === */
+// Activate PBM as default
   setRole('pbm', document.querySelector('.role-btn:first-child'));
 
   function setRole(role, btn) {
@@ -862,6 +4145,7 @@
     document.querySelector('.topbar-sub').textContent = labels[role] || '';
   }
 </script>
+
 
 </body>
 </html>
